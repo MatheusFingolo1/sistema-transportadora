@@ -1,0 +1,76 @@
+/** Definição dos cadastros simples (postos, bases e motoristas). */
+export type DefCampo = {
+  nome: string;
+  rotulo: string;
+  obrigatorio?: boolean;
+  tipo?: "texto" | "longo";
+  ajuda?: string;
+  padrao?: RegExp;
+  mensagemPadrao?: string;
+  inputMode?: "numeric";
+  maxLength?: number;
+};
+
+export type DefCadastro = {
+  tabela: "postos" | "bases" | "motoristas";
+  rota: string;
+  singular: string;
+  plural: string;
+  entidade: "posto" | "base" | "motorista";
+  campos: DefCampo[];
+};
+
+export const CADASTROS: Record<DefCadastro["tabela"], DefCadastro> = {
+  postos: {
+    tabela: "postos",
+    rota: "/informacoes/postos",
+    singular: "posto",
+    plural: "Postos",
+    entidade: "posto",
+    campos: [
+      { nome: "nome", rotulo: "Nome", obrigatorio: true },
+      { nome: "razao_social", rotulo: "Razão social" },
+      { nome: "cnpj", rotulo: "CNPJ" },
+      { nome: "endereco", rotulo: "Endereço" },
+      { nome: "cidade", rotulo: "Cidade" },
+      { nome: "telefone", rotulo: "Telefone" },
+      { nome: "contato", rotulo: "Contato" },
+      { nome: "observacoes", rotulo: "Observações", tipo: "longo" },
+    ],
+  },
+  bases: {
+    tabela: "bases",
+    rota: "/informacoes/bases",
+    singular: "base",
+    plural: "Bases",
+    entidade: "base",
+    campos: [
+      { nome: "nome", rotulo: "Nome", obrigatorio: true },
+      { nome: "distribuidora", rotulo: "Distribuidora" },
+      { nome: "endereco", rotulo: "Endereço" },
+      { nome: "cidade", rotulo: "Cidade" },
+      { nome: "telefone", rotulo: "Telefone" },
+      { nome: "observacoes", rotulo: "Observações", tipo: "longo" },
+    ],
+  },
+  motoristas: {
+    tabela: "motoristas",
+    rota: "/informacoes/motoristas",
+    singular: "motorista",
+    plural: "Motoristas",
+    entidade: "motorista",
+    campos: [
+      { nome: "nome", rotulo: "Nome", obrigatorio: true },
+      {
+        nome: "numero_acesso",
+        rotulo: "Número de acesso",
+        ajuda: "5 primeiros números do CPF, incluindo zeros no início. Usado para entrar no sistema.",
+        padrao: /^\d{5}$/,
+        mensagemPadrao: "O número de acesso deve ter exatamente 5 números.",
+        inputMode: "numeric",
+        maxLength: 5,
+      },
+      { nome: "observacoes", rotulo: "Observações", tipo: "longo" },
+    ],
+  },
+};
