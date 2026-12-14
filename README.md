@@ -62,7 +62,6 @@ As permissões são aplicadas no próprio banco de dados (Row Level Security), n
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key |
 | `SUPABASE_SECRET_KEY` | Secret key (nunca compartilhe) |
 | `SENHAS_CHAVE` | Uma frase longa e aleatória, com pelo menos 32 caracteres. Guarde uma cópia em local seguro: sem ela, as senhas do cofre não podem ser lidas |
-| `NEXT_PUBLIC_SITE_URL` | O endereço do site na Vercel |
 
 4. Clique em **Deploy**. Ao terminar, abra o endereço e entre com o usuário criado no passo 1.4.
 
