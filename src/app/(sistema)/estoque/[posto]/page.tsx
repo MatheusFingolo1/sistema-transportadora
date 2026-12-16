@@ -6,6 +6,7 @@ import { data as fData, dataHora, hojeBrasilia, litros } from "@/lib/formato";
 import { calcularFechamento, carregarTanques, diaSemana, estoqueEstimadoAtual, lerMedicao, somarDias } from "@/lib/estoque";
 import { salvarMedicao } from "@/lib/acoes/estoque";
 import { Formulario } from "@/components/formulario";
+import { ExportarPlanilha } from "@/components/exportar-planilha";
 import { ResultadoVenda } from "@/components/resultado-venda";
 import { Celula, Etiqueta, Secao, Tabela, Titulo, Vazio, estiloInput } from "@/components/ui";
 
@@ -161,6 +162,8 @@ export default async function EstoquePosto({ params, searchParams }: PageProps<"
           })}
         </Tabela>
       </Secao>
+
+      <ExportarPlanilha postoId={postoId} anoAtual={Number(hoje.slice(0, 4))} />
     </div>
   );
 }
