@@ -48,5 +48,5 @@ export async function exigirAdmin() {
 export const NOME_PAPEL: Record<Papel, string> = {
   admin: "Administrador",
   motorista: "Motorista",
-  posto: "Posto",
+  posto: "Escritório de posto",
 };

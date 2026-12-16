@@ -45,7 +45,7 @@ As permissões são aplicadas no próprio banco de dados (Row Level Security), n
 ### 1. Supabase (banco de dados)
 
 1. Crie uma conta em https://supabase.com e clique em **New project**. Escolha a região **South America (São Paulo)** e anote a senha do banco.
-2. No menu **SQL Editor**, abra cada arquivo da pasta `supabase/migrations` **na ordem** (0001, 0002, 0003, 0004, 0005), cole o conteúdo e clique em **Run**.
+2. No menu **SQL Editor**, abra cada arquivo da pasta `supabase/migrations` **na ordem** (0001 a 0007), cole o conteúdo e clique em **Run**.
 3. Em **Authentication → Sign In / Providers**, desligue **Allow new users to sign up** (só o administrador cria usuários).
 4. Em **Authentication → Users → Add user → Create new user**, crie o seu usuário com e-mail e senha e marque **Auto Confirm User**. O **primeiro usuário** criado vira administrador automaticamente.
 5. Em **Project Settings → API Keys**, copie a *Project URL*, a *Publishable key* e a *Secret key*.

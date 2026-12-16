@@ -10,6 +10,13 @@ export const NOME_TABELA: Record<string, string> = {
   autorizacoes_historico: "Autorização de acesso",
   anexos: "Anexo",
   senhas_cofre: "Senha (cofre)",
+  produtos: "Produto",
+  configuracoes: "Configuração",
+  escritorio_postos: "Posto do escritório",
+  viagens: "Viagem",
+  descargas: "Descarga",
+  descarga_destinos: "Posto que recebeu",
+  conciliacoes: "Conciliação",
 };
 
 export const NOME_CAMPO: Record<string, string> = {
@@ -49,6 +56,21 @@ export const NOME_CAMPO: Record<string, string> = {
   nome_arquivo: "Arquivo",
   definida_em: "Senha definida em",
   definida_por: "Senha definida por",
+  data_retirada: "Data da retirada",
+  ordem: "Ordem",
+  status: "Situação",
+  aprovada_em: "Aprovada em",
+  aprovada_por: "Aprovada por",
+  mensagem: "Mensagem",
+  estado: "Estado",
+  valor_config: "Valor",
+  parcial: "Parcial",
+  data_hora_descarga: "Data/hora da descarga",
+  ocorrencias: "Ocorrências",
+  manif_justificativa: "Justificativa",
+  manif_volume_recebido_l: "Volume recebido pelo posto da nota",
+  manif_volume_outro_posto_l: "Volume destinado a outro posto",
+  manif_destino_saldo: "Destino do saldo",
 };
 
 export const TIPOS_REGISTRO: { valor: string; texto: string }[] = [
@@ -61,7 +83,7 @@ export const TIPOS_REGISTRO: { valor: string; texto: string }[] = [
 ];
 export const NOME_TIPO_REGISTRO = Object.fromEntries(TIPOS_REGISTRO.map((t) => [t.valor, t.texto]));
 
-export type Entidade = "caminhao" | "caminhao_registro" | "motorista" | "posto" | "base";
+export type Entidade = "caminhao" | "caminhao_registro" | "motorista" | "posto" | "base" | "descarga";
 
 export const CATEGORIAS_ANEXO: Record<Entidade, string[]> = {
   caminhao: ["Documentação do veículo", "Seguro", "Licenças e certificados", "Inspeções e laudos", "Fotos", "Outros"],
@@ -69,4 +91,5 @@ export const CATEGORIAS_ANEXO: Record<Entidade, string[]> = {
   motorista: ["Outros"],
   posto: ["Contrato", "Documentos do posto", "Notas fiscais", "Outros"],
   base: ["Documentos", "Outros"],
+  descarga: ["Nota fiscal", "Outros"],
 };

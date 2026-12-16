@@ -60,3 +60,8 @@ export function campoDecimal(form: FormData, nome: string): number | null {
 }
 
 export type EstadoForm = { erro?: string; ok?: string; extra?: string } | undefined;
+
+/** Data de hoje (AAAA-MM-DD) no horário de Brasília. */
+export function hojeBrasilia() {
+  return new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}

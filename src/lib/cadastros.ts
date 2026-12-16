@@ -12,11 +12,11 @@ export type DefCampo = {
 };
 
 export type DefCadastro = {
-  tabela: "postos" | "bases" | "motoristas";
+  tabela: "postos" | "bases" | "motoristas" | "produtos";
   rota: string;
   singular: string;
   plural: string;
-  entidade: "posto" | "base" | "motorista";
+  entidade: "posto" | "base" | "motorista" | null;
   campos: DefCampo[];
 };
 
@@ -70,6 +70,17 @@ export const CADASTROS: Record<DefCadastro["tabela"], DefCadastro> = {
         inputMode: "numeric",
         maxLength: 5,
       },
+      { nome: "observacoes", rotulo: "Observações", tipo: "longo" },
+    ],
+  },
+  produtos: {
+    tabela: "produtos",
+    rota: "/informacoes/produtos",
+    singular: "produto",
+    plural: "Produtos",
+    entidade: null,
+    campos: [
+      { nome: "nome", rotulo: "Nome", obrigatorio: true, ajuda: "Como o produto aparece na programação e na mensagem (ex.: Gasolina comum)." },
       { nome: "observacoes", rotulo: "Observações", tipo: "longo" },
     ],
   },
