@@ -168,6 +168,40 @@ try {
   confere(!tq?.length, "Escritório não altera os tanques");
   const { error: eDel } = await cli.from("estoque_vendas").delete().eq("posto_id", via.id);
   confere(!!eDel, "Venda informada não pode ser apagada");
+
+  console.log("\n5) Exportar planilha");
+  await pe.goto(`${URL_SITE}/estoque/${via.id}`);
+  const ano = hoje.slice(0, 4);
+  const [down] = await Promise.all([pe.waitForEvent("download"), pe.getByRole("link", { name: `Baixar planilha ${ano}` }).click()]);
+  const caminho = `/tmp/planilha-teste-${sufixo}.xlsx`;
+  await down.saveAs(caminho);
+  confere(down.suggestedFilename() === `estoque-vendas-via-light-${ano}.xlsx`, `Arquivo baixado: ${down.suggestedFilename()}`);
+  const ExcelJS = createRequire(import.meta.url)("exceljs");
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(caminho);
+  const MESES = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
+  const ws = wb.getWorksheet(`${MESES[Number(ontem.slice(5, 7)) - 1]} ${ontem.slice(0, 4)}`);
+  confere(!!ws, `Aba do mês: ${wb.worksheets.map((w) => w.name).join(", ")}`);
+  const titulos = ws.getRow(2).values;
+  const grupos = ws.getRow(1).values;
+  const linhaOntem = ws.getRow(Number(ontem.slice(8, 10)) + 2).values;
+  // coluna do produto dentro de um grupo
+  const col = (grupo, prod) => {
+    let g = grupos.findIndex((v) => typeof v === "string" && v.startsWith(grupo));
+    for (let c = g; c < titulos.length; c++) if (typeof titulos[c] === "string" && titulos[c].startsWith(prod)) return c;
+    return -1;
+  };
+  const v = (grupo, prod) => linhaOntem[col(grupo, prod)];
+  confere(v("VENDA INFORMADA", "GASOLINA COMUM") === 5925 && v("VENDA INFORMADA", "ETANOL") === 7300, "Planilha: venda informada de segunda");
+  confere(v("VENDA CALCULADA", "GASOLINA COMUM") === 5925 && v("VENDA CALCULADA", "ETANOL") === 7321, "Planilha: venda calculada pelo estoque");
+  confere(v("DIFERENÇA", "ETANOL") === -21 && v("DIFERENÇA", "GASOLINA ADITIVADA") === 8, "Planilha: diferença −21 (etanol) e +8 (aditivada)");
+  confere(v("ESTOQUE 00:00 POR PRODUTO", "GASOLINA COMUM") === 20417 && String(titulos[col("ESTOQUE 00:00 POR PRODUTO", "GASOLINA COMUM")]).includes("T1+T5"), "Planilha: estoque 00:00 de gasolina comum (T1+T5) = 20.417");
+  confere(v("ESTOQUE 00:00 POR TANQUE", "T1 ") === 10776, "Planilha: estoque do tanque 1 = 10.776");
+  confere(v("CHEGADA", "GASOLINA COMUM") === 10000 && v("CHEGADA", "ETANOL") === 15000, "Planilha: chegadas de segunda");
+  confere(!titulos.some((t) => typeof t === "string" && /VALOR|R\$|DINHEIRO/.test(t)), "Planilha sem valores em dinheiro");
+  const { data: outroPosto } = await admin.from("postos").select("id").neq("id", via.id).limit(1).single();
+  const r = await pe.request.get(`${URL_SITE}/estoque/${outroPosto.id}/exportar`);
+  confere(r.status() === 404, "Escritório não baixa a planilha de outro posto");
 } catch (e) {
   falhas.push(`Erro: ${e.message}`);
   console.error(e);

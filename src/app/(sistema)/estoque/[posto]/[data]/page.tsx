@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { obterUsuario } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { data as fData, dataHora, litros } from "@/lib/formato";
+import { data as fData, dataHora, litros, hojeBrasilia } from "@/lib/formato";
 import { calcularFechamento, carregarTanques, diaSemana, somarDias } from "@/lib/estoque";
 import { salvarVendas } from "@/lib/acoes/estoque";
 import { NOME_PAPEL_CONC, type EstadoConc } from "@/lib/viagens";
 import { EstadoConciliacao } from "@/components/estados";
 import { Formulario } from "@/components/formulario";
+import { ExportarPlanilha } from "@/components/exportar-planilha";
 import { HistoricoAlteracoes } from "@/components/historico";
 import { ResultadoVenda } from "@/components/resultado-venda";
 import { Celula, Secao, Tabela, Titulo, Vazio, estiloInput } from "@/components/ui";
@@ -128,6 +129,8 @@ export default async function FechamentoDia({ params, searchParams }: PageProps<
           </Formulario>
         )}
       </Secao>
+
+      <ExportarPlanilha postoId={postoId} anoAtual={Number(hojeBrasilia().slice(0, 4))} />
 
       <Secao titulo={`Descargas recebidas em ${fData(data)}: conciliação`}>
         {!doDia.length ? (
