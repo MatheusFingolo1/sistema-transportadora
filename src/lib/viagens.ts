@@ -30,7 +30,7 @@ export async function carregarOpcoes(usados: Partial<Record<"motoristas" | "base
   const [m, b, p, pr, c, config] = await Promise.all([
     supabase.from("motoristas").select("id, nome").or(ativosOu(usados.motoristas)).order("nome"),
     supabase.from("bases").select("id, nome").or(ativosOu(usados.bases)).order("nome"),
-    supabase.from("postos").select("id, nome").or(ativosOu(usados.postos)).order("nome"),
+    supabase.from("postos").select("id, nome").or(ativosOu(usados.postos)).order("ordem"),
     supabase.from("produtos").select("id, nome").or(ativosOu(usados.produtos)).order("nome"),
     supabase.from("caminhoes").select("id, placa, capacidade_total_l, compartimentos(numero, capacidade_l)").or(ativosOu(usados.caminhoes)).order("placa"),
     carregarConfig(),

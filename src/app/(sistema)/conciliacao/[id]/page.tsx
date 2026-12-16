@@ -34,7 +34,7 @@ export default async function DetalheConciliacao({ params }: PageProps<"/concili
     supabase.from("conciliacao_eventos").select("*").eq("conciliacao_id", id).order("criado_em", { ascending: false }),
     supabase.from("conciliacoes").select("id, posto_id, estado, papel").eq("descarga_id", c.descarga_id).neq("id", id),
     supabase.rpc("responsavel_posto", { p_posto: c.posto_id }),
-    supabase.from("postos").select("id, nome").order("nome"),
+    supabase.from("postos").select("id, nome").order("ordem"),
   ]);
   const podeAgir = usuario.papel === "admin" || !!responsavel;
   const nomes = await nomesPorIds({
