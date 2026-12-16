@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { exigirAdmin, obterUsuario } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { campo, campoInteiro, hojeBrasilia, type EstadoForm } from "@/lib/formato";
@@ -35,37 +34,48 @@ export async function salvarTanque(postoId: string, tanqueId: string | null, _: 
 }
 
 /**
- * Escritório: medição dos tanques às 00:00 da data. Depois de salvar, segue
- * para o fechamento do dia anterior (descargas, venda e conciliação).
+ * Administrador (calculadora de pedido): estoque dos tanques às 00:00 da data,
+ * com a previsão por produto (venda média e chegada). Ao confirmar, o estoque
+ * aparece para o escritório do posto.
  */
-export async function salvarMedicao(postoId: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
-  const usuario = await obterUsuario();
-  if (usuario.papel !== "admin" && usuario.papel !== "posto") return { erro: "Sem permissão." };
+export async function salvarCalculadora(postoId: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirAdmin();
   const data = campo(form, "data");
-  if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Informe a data da medição." };
-  if (data > hojeBrasilia()) return { erro: "Não é possível registrar a medição de um dia que ainda não começou." };
+  if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Informe a data do estoque." };
+  if (data > somarDias(hojeBrasilia(), 7)) return { erro: "A data do estoque pode ser no máximo 7 dias à frente." };
 
   const supabase = await criarClienteServidor();
+  const { data: posto } = await supabase.from("postos").select("nome").eq("id", postoId).maybeSingle();
   const { data: tanques } = await supabase.from("posto_tanques").select("id, numero, produto_id, capacidade_l").eq("posto_id", postoId).eq("ativo", true).order("numero");
-  if (!tanques?.length) return { erro: "Este posto ainda não tem tanques cadastrados. Peça ao administrador para cadastrá-los." };
+  if (!tanques?.length) return { erro: "Este posto ainda não tem tanques cadastrados. Cadastre-os na ficha do posto." };
 
   const volumes: { tanque: (typeof tanques)[number]; volume: number }[] = [];
   for (const t of tanques) {
     const v = campoInteiro(form, `tanque_${t.id}`);
     if (v === null || Number.isNaN(v)) return { erro: `Informe o volume do tanque ${t.numero} em litros (número inteiro; pode ser 0).` };
+    if (v < 0) return { erro: `Tanque ${t.numero}: o volume não pode ser negativo.` };
     if (v > t.capacidade_l) return { erro: `Tanque ${t.numero}: ${v.toLocaleString("pt-BR")} L passa da capacidade de ${t.capacidade_l.toLocaleString("pt-BR")} L.` };
     volumes.push({ tanque: t, volume: v });
+  }
+  const produtos = [...new Set(tanques.map((t) => t.produto_id))];
+  const previsoes: { produto: string; venda: number | null; chegada: number | null }[] = [];
+  for (const p of produtos) {
+    const venda = campoInteiro(form, `venda_${p}`);
+    const chegada = campoInteiro(form, `chegada_${p}`);
+    if ((venda !== null && (Number.isNaN(venda) || venda < 0)) || (chegada !== null && (Number.isNaN(chegada) || chegada < 0)))
+      return { erro: "Venda média e chegada devem ser números inteiros em litros." };
+    previsoes.push({ produto: p, venda, chegada });
   }
 
   const { data: existente } = await supabase.from("estoque_medicoes").select("id").eq("posto_id", postoId).eq("data", data).maybeSingle();
   const motivo = campo(form, "motivo_alteracao");
-  if (existente && !motivo) return { erro: "Já existe medição para este dia. Informe o motivo da correção (o valor anterior fica guardado)." };
+  if (existente && !motivo) return { erro: "Já existe estoque lançado para este dia. Informe o motivo da alteração (o valor anterior fica guardado)." };
 
   let medicaoId = existente?.id as string | undefined;
   if (!medicaoId) {
     const { data: nova, error } = await supabase
       .from("estoque_medicoes")
-      .insert({ posto_id: postoId, data, observacoes: campo(form, "observacoes"), motivo_alteracao: "Medição de 00:00" })
+      .insert({ posto_id: postoId, data, observacoes: campo(form, "observacoes"), motivo_alteracao: "Estoque de 00:00 lançado pelo administrador" })
       .select("id")
       .single();
     if (error) return { erro: error.message };
@@ -87,14 +97,27 @@ export async function salvarMedicao(postoId: string, _: EstadoForm, form: FormDa
           produto_id: tanque.produto_id,
           capacidade_l: tanque.capacidade_l,
           volume_l: volume,
-          motivo_alteracao: existente ? motivo : "Medição de 00:00",
+          motivo_alteracao: existente ? motivo : "Estoque de 00:00 lançado pelo administrador",
         });
     if (error) return { erro: error.message };
   }
+
+  const { data: prevAtuais } = await supabase.from("estoque_medicao_produtos").select("id, produto_id, venda_prevista_l, chegada_prevista_l").eq("medicao_id", medicaoId!);
+  for (const pv of previsoes) {
+    const atual = prevAtuais?.find((a) => a.produto_id === pv.produto);
+    if (atual && atual.venda_prevista_l === pv.venda && atual.chegada_prevista_l === pv.chegada) continue;
+    const { error } = atual
+      ? await supabase.from("estoque_medicao_produtos").update({ venda_prevista_l: pv.venda, chegada_prevista_l: pv.chegada, motivo_alteracao: motivo ?? "Previsão ajustada" }).eq("id", atual.id)
+      : await supabase.from("estoque_medicao_produtos").insert({ medicao_id: medicaoId, produto_id: pv.produto, venda_prevista_l: pv.venda, chegada_prevista_l: pv.chegada, motivo_alteracao: "Previsão da calculadora de pedido" });
+    if (error) return { erro: error.message };
+  }
+
   revalidatePath(`/estoque/${postoId}`);
+  revalidatePath(`/calculadora/${postoId}`);
   revalidatePath("/estoque");
-  // Próximo passo: fechamento do dia anterior (descargas, venda informada e conciliação)
-  redirect(`/estoque/${postoId}/${somarDias(data, -1)}?medicao=${data}`);
+  revalidatePath("/calculadora");
+  const [a, m, d] = data.split("-");
+  return { ok: `Confirmado: estoque das 00:00 de ${d}/${m}/${a} enviado para o posto ${posto?.nome ?? ""}.` };
 }
 
 /** Escritório: venda do dia informada pelo sistema do posto, por produto. */

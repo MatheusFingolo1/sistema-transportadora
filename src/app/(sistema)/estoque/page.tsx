@@ -23,14 +23,14 @@ export default async function Estoque() {
   return (
     <div>
       <Titulo>Estoque diário dos postos</Titulo>
-      <p className="mb-4 text-sm text-slate-600">Todos os dias, o escritório registra a medição dos tanques às 00:00. O sistema calcula a venda estimada do dia anterior e compara com a venda informada.</p>
+      <p className="mb-4 text-sm text-slate-600">O administrador lança o estoque dos tanques às 00:00 pela calculadora de pedido. O escritório informa a venda e o sistema calcula a venda estimada do dia anterior e compara com a venda informada.</p>
       <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
         {!postos.length ? (
           <div className="p-5">
             <Vazio>Nenhum posto disponível.</Vazio>
           </div>
         ) : (
-          <Tabela cabecalho={["Posto", "Tanques", "Última medição (00:00)", "Medição de hoje"]}>
+          <Tabela cabecalho={["Posto", "Tanques", "Último estoque lançado (00:00)", "Estoque de hoje"]}>
             {postos.map((p) => {
               const qtd = (tanques ?? []).filter((t) => t.posto_id === p.id).length;
               const ultima = (medicoes ?? []).find((m) => m.posto_id === p.id)?.data ?? null;
@@ -44,7 +44,7 @@ export default async function Estoque() {
                   <Celula>{qtd ? qtd : <span className="italic text-slate-400">sem tanques cadastrados</span>}</Celula>
                   <Celula>{ultima ? fData(ultima) : <span className="italic text-slate-400">nenhuma</span>}</Celula>
                   <Celula>
-                    {!qtd ? "—" : ultima === hoje ? <Etiqueta tipo="real">registrada</Etiqueta> : <Etiqueta tipo="alerta">pendente</Etiqueta>}
+                    {!qtd ? "—" : ultima === hoje ? <Etiqueta tipo="real">lançado</Etiqueta> : <Etiqueta tipo="alerta">pendente</Etiqueta>}
                   </Celula>
                 </tr>
               );

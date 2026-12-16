@@ -60,7 +60,7 @@ export default async function FechamentoDia({ params, searchParams }: PageProps<
       </Titulo>
       {typeof medicaoConfirmada === "string" && (
         <p className="mb-4 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
-          Medição de 00:00 de {fData(medicaoConfirmada)} confirmada. Agora confira as descargas recebidas em {fData(data)}, informe a venda do dia e faça a conciliação.
+          Estoque de 00:00 de {fData(medicaoConfirmada)} confirmado. Agora confira as descargas recebidas em {fData(data)}, informe a venda do dia e faça a conciliação.
         </p>
       )}
       <div className="mb-4 flex gap-3 text-sm">
@@ -80,12 +80,12 @@ export default async function FechamentoDia({ params, searchParams }: PageProps<
           {linhas.map((l) => (
             <tr key={l.produto_id}>
               <Celula className="font-medium">{nomeProduto(l.produto_id)}</Celula>
-              <Celula>{l.inicial === null ? <span className="italic text-slate-400">sem medição</span> : litros(l.inicial)}</Celula>
+              <Celula>{l.inicial === null ? <span className="italic text-slate-400">sem estoque lançado</span> : litros(l.inicial)}</Celula>
               <Celula>
                 {litros(l.descargas)}
                 {l.qtdDescargas > 0 && <span className="block text-xs text-slate-500">{l.qtdDescargas} descarga(s)</span>}
               </Celula>
-              <Celula>{l.final === null ? <span className="italic text-slate-400">sem medição</span> : litros(l.final)}</Celula>
+              <Celula>{l.final === null ? <span className="italic text-slate-400">sem estoque lançado</span> : litros(l.final)}</Celula>
               <Celula className="font-semibold">{l.estimada === null ? "—" : litros(l.estimada)}</Celula>
               <Celula>{l.informada === null ? <span className="italic text-slate-400">não informada</span> : litros(l.informada)}</Celula>
               <Celula>
@@ -96,11 +96,13 @@ export default async function FechamentoDia({ params, searchParams }: PageProps<
         </Tabela>
         {(!f.inicial || !f.final) && (
           <p className="mt-3 text-sm text-amber-800">
-            Para calcular, faltam as medições de 00:00 de{" "}
-            {[!f.inicial && fData(data), !f.final && fData(seguinte)].filter(Boolean).join(" e ")}.{" "}
-            <Link href={`/estoque/${postoId}?data=${!f.final ? seguinte : data}`} className="font-medium underline">
-              Registrar medição
-            </Link>
+            Para calcular, falta o estoque de 00:00 de{" "}
+            {[!f.inicial && fData(data), !f.final && fData(seguinte)].filter(Boolean).join(" e ")}, que é lançado pelo administrador.{" "}
+            {usuario.papel === "admin" && (
+              <Link href={`/calculadora/${postoId}?data=${!f.final ? seguinte : data}`} className="font-medium underline">
+                Lançar na calculadora
+              </Link>
+            )}
           </p>
         )}
         <p className="mt-3 text-xs text-slate-500">Sobra: ficou mais produto nos tanques do que a venda informada indica. Falta: ficou menos produto do que deveria.</p>
