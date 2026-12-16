@@ -28,6 +28,9 @@ export default async function Inicio() {
           texto={usuario.papel === "motorista" ? "Viagens aprovadas para você e relatório de descarga." : "Viagens programadas e relatórios de descarga."}
         />
         {(admin || usuario.papel === "posto") && (
+          <Cartao href="/estoque" titulo="Estoque diário" texto="Medição dos tanques às 00:00, venda estimada x venda informada." />
+        )}
+        {(admin || usuario.papel === "posto") && (
           <Cartao href="/conciliacao" titulo="Conciliação das descargas" texto="Confirmar descargas, divergências, destrocas e devoluções." />
         )}
         {(admin || usuario.papel === "motorista") && (

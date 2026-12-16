@@ -53,6 +53,7 @@ export default async function DetalheConciliacao({ params }: PageProps<"/concili
       ].map((p) => [p.id, p]),
     ).values(),
   ];
+  const diaDescarga = new Date(new Date(r.descarga.data_hora_descarga).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
   const recebidoNota = r.destinos.find((x) => x.posto_id === r.descarga.posto_nota_id)?.volume_l ?? 0;
   const outro = r.totalDescarregado - recebidoNota;
 
@@ -95,6 +96,16 @@ export default async function DetalheConciliacao({ params }: PageProps<"/concili
       </Secao>
 
       <ResumoDescarga r={r} linkViagem={usuario.papel === "admin"} />
+
+      <Secao titulo="Estoque do posto no dia da descarga">
+        <p className="text-sm text-slate-700">
+          Confira o estoque de 00:00 e a venda do dia para ver se a descarga bateu com os tanques:{" "}
+          <Link href={`/estoque/${c.posto_id}/${diaDescarga}`} className="font-medium text-blue-700 hover:underline">
+            fechamento de {fData(diaDescarga)} em {n(c.posto_id)}
+          </Link>
+          .
+        </p>
+      </Secao>
 
       <Anexos entidade="descarga" entidadeId={c.descarga_id} caminhoPagina={`/conciliacao/${id}`} titulo="Foto da nota fiscal" />
 

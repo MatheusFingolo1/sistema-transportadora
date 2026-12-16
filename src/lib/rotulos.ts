@@ -17,6 +17,10 @@ export const NOME_TABELA: Record<string, string> = {
   descargas: "Descarga",
   descarga_destinos: "Posto que recebeu",
   conciliacoes: "Conciliação",
+  posto_tanques: "Tanque",
+  estoque_medicoes: "Medição de estoque",
+  estoque_medicao_tanques: "Medição do tanque",
+  estoque_vendas: "Venda informada",
 };
 
 export const NOME_CAMPO: Record<string, string> = {
