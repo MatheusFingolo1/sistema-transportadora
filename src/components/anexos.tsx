@@ -27,7 +27,10 @@ export async function Anexos({
   entidadeId,
   caminhoPagina,
   titulo = "Documentos e anexos",
+  envio,
 }: {
+  /** Formulário de envio para quem não é administrador (ex.: foto da nota pelo motorista) */
+  envio?: React.ReactNode;
   entidade: Entidade;
   entidadeId: string;
   caminhoPagina: string;
@@ -99,6 +102,7 @@ export async function Anexos({
           </ul>
         </details>
       )}
+      {!admin && envio}
       {admin && (
         <EnviarAnexo entidade={entidade} entidadeId={entidadeId} categorias={categorias} caminhoPagina={caminhoPagina} />
       )}

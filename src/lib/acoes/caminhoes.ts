@@ -6,6 +6,7 @@ import { exigirAdmin } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { campo, campoDecimal, campoInteiro, type EstadoForm } from "@/lib/formato";
 import { TIPOS_REGISTRO } from "@/lib/rotulos";
+import { carregarConfig } from "@/lib/viagens";
 
 /** Cria ou altera um caminhão e seus compartimentos. */
 export async function salvarCaminhao(id: string | null, _: EstadoForm, form: FormData): Promise<EstadoForm> {
@@ -25,6 +26,10 @@ export async function salvarCaminhao(id: string | null, _: EstadoForm, form: For
     compartimentos.push(Number(t));
   }
   const motivo = id ? campo(form, "motivo_alteracao") : "Novo cadastro";
+  const { multiplo } = await carregarConfig();
+  const fora = compartimentos.filter((c) => multiplo > 0 && c % multiplo !== 0);
+  if (fora.length)
+    return { erro: `Cada compartimento deve ter capacidade em múltiplos de ${multiplo.toLocaleString("pt-BR")} L (configuração da empresa). Confira: ${fora.map((c) => c.toLocaleString("pt-BR")).join(", ")} L.` };
 
   const dados = {
     placa,

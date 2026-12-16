@@ -123,7 +123,7 @@ export async function FichaCadastro({
 
       {extra}
 
-      {semAnexos ?? <Anexos entidade={def.entidade} entidadeId={id} caminhoPagina={caminho} />}
+      {semAnexos ?? (def.entidade && <Anexos entidade={def.entidade} entidadeId={id} caminhoPagina={caminho} />)}
 
       {admin && <HistoricoAlteracoes filtros={[{ tabela, ids: [id] }]} />}
     </div>

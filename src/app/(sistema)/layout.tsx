@@ -9,10 +9,12 @@ export default async function LayoutSistema({ children }: LayoutProps<"/">) {
   const links = [
     { href: "/", texto: "Início", mostrar: true },
     { href: "/informacoes", texto: "Informações", mostrar: usuario.papel !== null },
+    { href: "/viagens", texto: usuario.papel === "motorista" ? "Minhas viagens" : "Viagens", mostrar: usuario.papel !== null },
+    { href: "/conciliacao", texto: "Conciliação", mostrar: admin || usuario.papel === "posto" },
     { href: "/fretes", texto: "Fretes a pagar", mostrar: admin },
-    { href: "/conciliacao", texto: "Conciliação", mostrar: admin },
     { href: "/admin/usuarios", texto: "Usuários", mostrar: admin },
     { href: "/admin/historico", texto: "Histórico geral", mostrar: admin },
+    { href: "/admin/configuracoes", texto: "Configurações", mostrar: admin },
   ];
 
   return (

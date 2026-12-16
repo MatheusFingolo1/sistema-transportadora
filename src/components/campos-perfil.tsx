@@ -37,12 +37,12 @@ export function CamposPerfil({
           <option value="">Sem acesso</option>
           <option value="admin">Administrador</option>
           <option value="motorista">Motorista</option>
-          <option value="posto">Posto</option>
+          <option value="posto">Escritório de posto</option>
         </select>
       </label>
       {papel === "posto" && (
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Posto vinculado *</span>
+          <span className="text-sm font-medium text-slate-700">Posto principal do escritório *</span>
           <select name="posto_id" defaultValue={postoId ?? ""} required className={estiloInput}>
             <option value="">Escolha...</option>
             {postos.map((p) => (

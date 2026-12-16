@@ -8,6 +8,7 @@ export default async function LayoutInformacoes({ children }: LayoutProps<"/info
     { href: "/informacoes/motoristas", texto: "Motoristas", mostrar: usuario.papel === "admin" },
     { href: "/informacoes/postos", texto: "Postos", mostrar: true },
     { href: "/informacoes/bases", texto: "Bases", mostrar: true },
+    { href: "/informacoes/produtos", texto: "Produtos", mostrar: true },
   ];
   return (
     <div>

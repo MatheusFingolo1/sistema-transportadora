@@ -21,6 +21,15 @@ export default async function Inicio() {
     <div>
       <Titulo>Olá, {usuario.nome ?? usuario.email}</Titulo>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {admin && <Cartao href="/viagens/nova" titulo="Programar viagem" texto="Bases, postos, produtos, pedidos, compartimentos e mensagem para o motorista." />}
+        <Cartao
+          href="/viagens"
+          titulo={usuario.papel === "motorista" ? "Minhas viagens" : "Viagens"}
+          texto={usuario.papel === "motorista" ? "Viagens aprovadas para você e relatório de descarga." : "Viagens programadas e relatórios de descarga."}
+        />
+        {(admin || usuario.papel === "posto") && (
+          <Cartao href="/conciliacao" titulo="Conciliação das descargas" texto="Confirmar descargas, divergências, destrocas e devoluções." />
+        )}
         {(admin || usuario.papel === "motorista") && (
           <Cartao href="/informacoes/caminhoes" titulo="Caminhões" texto="Fichas, capacidade, compartimentos e documentos." />
         )}
@@ -37,8 +46,8 @@ export default async function Inicio() {
         {admin && (
           <>
             <Cartao href="/fretes" titulo="Fretes a pagar" texto="Relatório mensal por posto e caminhão." etiqueta={<Etiqueta tipo="pendente">aguardando regras</Etiqueta>} />
-            <Cartao href="/conciliacao" titulo="Conciliação" texto="Descargas x estoque diário dos postos." etiqueta={<Etiqueta tipo="pendente">aguardando regras</Etiqueta>} />
             <Cartao href="/admin/usuarios" titulo="Usuários e permissões" texto="Criar acessos, definir perfis e autorizações." />
+            <Cartao href="/informacoes/produtos" titulo="Produtos" texto="Produtos usados na programação das viagens." />
           </>
         )}
       </div>

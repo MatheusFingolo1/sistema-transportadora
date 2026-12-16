@@ -150,3 +150,24 @@ export async function revogarAutorizacao(id: string, usuarioId: string) {
   revalidatePath(`/admin/usuarios/${usuarioId}`);
   redirect(`/admin/usuarios/${usuarioId}`);
 }
+
+/** Escritório de posto: inclui outro posto sob a responsabilidade do usuário. */
+export async function adicionarPostoEscritorio(usuarioId: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirAdmin();
+  const posto = campo(form, "posto_id");
+  if (!posto) return { erro: "Escolha o posto." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase
+    .from("escritorio_postos")
+    .insert({ usuario_id: usuarioId, posto_id: posto, motivo_alteracao: campo(form, "motivo") ?? "Posto incluído no escritório" });
+  if (error) return { erro: error.message.includes("duplicate") ? "Esse posto já está com este escritório." : error.message };
+  revalidatePath(`/admin/usuarios/${usuarioId}`);
+  return { ok: "Posto incluído." };
+}
+
+export async function removerPostoEscritorio(vinculoId: string, usuarioId: string) {
+  await exigirAdmin();
+  const supabase = await criarClienteServidor();
+  await supabase.from("escritorio_postos").delete().eq("id", vinculoId);
+  revalidatePath(`/admin/usuarios/${usuarioId}`);
+}
