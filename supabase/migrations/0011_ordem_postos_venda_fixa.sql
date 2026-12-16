@@ -7,7 +7,7 @@ update public.postos p
    set ordem = v.ordem
   from (values ('via light', 1), ('via iguaçu', 2), ('providência', 3), ('cascão', 4), ('dinnei', 5),
                ('josi', 6), ('nordeste petróleo', 7), ('novo sonap', 8), ('parada certa', 9),
-               ('netinho', 10), ('v1', 11), ('queimados', 12)) v(nome, ordem)
+               ('netinho', 10), ('fórmula v1', 11), ('queimados', 12)) v(nome, ordem)
  where lower(p.nome) = v.nome;
 
 -- Postos fora da lista vão depois do último, na ordem em que foram cadastrados

@@ -138,7 +138,7 @@ try {
   confere(vendaPadrao === "5000" && vendaEt === "5200", "Venda diária fixa do posto já vem preenchida na calculadora");
   // barra de postos na ordem pedida
   const nomesBarra = (await pa.locator("[data-barra-postos] a[href^='/calculadora/']").allInnerTexts()).map((t) => t.trim()).filter((t) => !/[←→]/.test(t));
-  const esperado = ["Via light", "Via iguaçu", "Providência", "Cascão", "Dinnei", "Josi", "Nordeste petróleo", "Novo Sonap", "Parada certa", "Netinho", "V1", "Queimados"];
+  const esperado = ["Via light", "Via iguaçu", "Providência", "Cascão", "Dinnei", "Josi", "Nordeste petróleo", "Novo Sonap", "Parada certa", "Netinho", "Fórmula V1", "Queimados", "V1"];
   confere(esperado.every((n, i) => nomesBarra[i] === n), `Postos na ordem pedida (${nomesBarra.join(", ")})`);
   const { data: novo } = await admin.from("postos").insert({ nome: `Posto novo ${sufixo}`, motivo_alteracao: "teste" }).select("ordem").single();
   const { data: maxOrdem } = await admin.from("postos").select("ordem").order("ordem", { ascending: false }).limit(1).single();
