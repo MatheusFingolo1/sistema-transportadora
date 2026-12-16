@@ -106,28 +106,55 @@ try {
   await pa.reload();
   confere((await pa.locator("#tanques tbody tr").count()) === 6, "Via light com 6 tanques de 15.000 L");
 
-  console.log("\n2) Escritório registra as medições de 00:00");
+  console.log("\n2) Administrador lança o estoque de 00:00 pela calculadora de pedido");
+  async function calcular(data, valores, extra = {}) {
+    await pa.goto(`${URL_SITE}/calculadora/${via.id}?data=${data}`);
+    await pa.waitForLoadState("networkidle");
+    for (const [i, v] of valores.entries()) await pa.getByLabel(`Tanque ${i + 1}`, { exact: true }).fill(v);
+    for (const [rotulo, v] of Object.entries(extra)) await pa.getByLabel(rotulo, { exact: true }).fill(v);
+  }
+  await calcular(ontem, ["15.001", "9.718", "8.012", "6.533", "9.641", "9.179"]);
+  confere((await pa.locator("body").innerText()).includes("Passa da capacidade em 1 L"), "Calculadora avisa na hora quando passa da capacidade");
+  await pa.getByRole("button", { name: "Confirmado" }).click();
+  await pa.getByText(/passa da capacidade de/).waitFor();
+  confere(true, "Volume acima da capacidade do tanque é recusado ao confirmar");
+  await calcular(ontem, ["10.776", "9.718", "8.012", "6.533", "9.641", "9.179"], { "Venda média Gasolina comum": "5000", "Chegada Gasolina comum": "10000" });
+  const gcCalc = (await pa.locator('tr[data-produto="Gasolina comum"]').innerText()).replace(/\s+/g, " ");
+  // GC: T1 10.776 + T5 9.641 = 20.417; cabe 30.000 − 20.417 = 9.583; depois 20.417 − 5.000 + 10.000 = 25.417; cabe depois 4.583
+  confere(gcCalc.includes("20.417 L") && gcCalc.includes("9.583 L") && gcCalc.includes("25.417 L") && gcCalc.includes("4.583 L"), `Calculadora: GC estoque 20.417, cabe 9.583, depois 25.417, cabe depois 4.583 (${gcCalc})`);
+  await pa.getByRole("button", { name: "Confirmado" }).click();
+  await pa.getByText(/Confirmado: estoque das 00:00 de/).waitFor();
+  confere(true, "Estoque de segunda confirmado pelo administrador");
+  await calcular(hoje, ["13.040", "8.590", "11.449", "10.775", "11.452", "8.637"]);
+  const vendaPadrao = await pa.getByLabel("Venda média Gasolina comum", { exact: true }).inputValue();
+  confere(vendaPadrao === "5000", "Venda média do último lançamento já vem preenchida");
+  await pa.getByRole("button", { name: "Confirmado" }).click();
+  await pa.getByText(/Confirmado: estoque das 00:00 de/).waitFor();
+  confere(true, "Estoque de terça confirmado pelo administrador");
+  // alteração exige motivo
+  await calcular(hoje, ["13.041", "8.590", "11.449", "10.775", "11.452", "8.637"]);
+  await pa.getByRole("button", { name: "Confirmado" }).click();
+  await pa.getByText(/Informe o motivo da alteração/).waitFor();
+  confere(true, "Alterar estoque já lançado exige motivo");
+  // previsão para amanhã (data futura permitida para o admin)
+  const amanha = new Date(Date.now() + 21 * 3600e3).toISOString().slice(0, 10);
+  await calcular(amanha, ["12.000", "8.000", "10.000", "10.000", "10.000", "8.000"]);
+  await pa.getByRole("button", { name: "Confirmado" }).click();
+  await pa.getByText(/Confirmado: estoque das 00:00 de/).waitFor();
+  confere(true, "Administrador lança o estoque previsto de amanhã");
+
+  console.log("\n2b) Escritório vê o estoque lançado e segue para a venda");
   const pe = await entrar(uEsc);
   await pe.goto(`${URL_SITE}/estoque`);
   await pe.waitForURL(`${URL_SITE}/estoque/${via.id}`);
   confere(true, "Escritório de um posto só vai direto para o estoque do posto");
-  async function medir(data, valores) {
-    await pe.goto(`${URL_SITE}/estoque/${via.id}?data=${data}`);
-    await pe.waitForLoadState("networkidle");
-    for (const [i, v] of valores.entries()) await pe.getByLabel(`Tanque ${i + 1}`, { exact: true }).fill(v);
-    await pe.getByRole("button", { name: /Confirmar medição/ }).click();
-  }
-  // capacidade
-  await medir(ontem, ["15.001", "9.718", "8.012", "6.533", "9.641", "9.179"]);
-  await pe.getByText(/passa da capacidade/).waitFor();
-  confere(true, "Volume acima da capacidade do tanque é recusado");
-  await medir(ontem, ["10.776", "9.718", "8.012", "6.533", "9.641", "9.179"]);
-  await pe.waitForURL(/\/estoque\/.+\/\d{4}-\d{2}-\d{2}\?medicao=/);
-  confere(true, "Medição de segunda confirmada e segue para o fechamento do dia anterior");
-  await medir(hoje, ["13.040", "8.590", "11.449", "10.775", "11.452", "8.637"]);
-  await pe.waitForURL(new RegExp(`/estoque/${via.id}/${ontem}\\?medicao=${hoje}`));
+  const lancado = (await pe.locator("[data-estoque-lancado]").innerText()).replace(/\s+/g, " ");
+  confere(lancado.includes("13.040 L") && lancado.includes("8.637 L"), "Escritório vê o estoque de hoje lançado pelo administrador");
+  confere((await pe.locator('input[name^="tanque_"]').count()) === 0, "Escritório não tem campos para lançar estoque");
+  await pe.getByRole("link", { name: /Informar a venda de/ }).click();
+  await pe.waitForURL(new RegExp(`/estoque/${via.id}/${ontem}`));
   await pe.waitForLoadState("networkidle");
-  confere(true, "Medição de terça confirmada e segue para o fechamento de segunda");
+  confere(true, "Escritório segue para a venda de ontem");
 
   const corpo = await pe.locator("body").innerText();
   const linha = async (prod) => (await pe.locator("tr", { hasText: prod }).first().innerText()).replace(/\s+/g, " ");
@@ -164,6 +191,10 @@ try {
   await cli.auth.signInWithPassword({ email: uEsc.email, password: uEsc.senha });
   const { data: outros } = await cli.from("estoque_medicoes").select("posto_id").neq("posto_id", via.id);
   confere(!outros?.length, "Escritório só vê as medições do próprio posto");
+  const { data: medDia } = await admin.from("estoque_medicoes").select("id").eq("posto_id", via.id).eq("data", hoje).single();
+  const { data: mudou } = await cli.from("estoque_medicoes").update({ observacoes: "x" }).eq("id", medDia.id).select("id");
+  const { error: eIns } = await cli.from("estoque_medicoes").insert({ posto_id: via.id, data: "2020-01-01" });
+  confere(!mudou?.length && !!eIns, "Escritório não lança nem altera o estoque pelo banco");
   const { data: tq } = await cli.from("posto_tanques").update({ capacidade_l: 99999 }).eq("posto_id", via.id).select("id");
   confere(!tq?.length, "Escritório não altera os tanques");
   const { error: eDel } = await cli.from("estoque_vendas").delete().eq("posto_id", via.id);

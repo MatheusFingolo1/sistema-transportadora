@@ -6,7 +6,7 @@ import { DIAS_SEMANA, carregarTanques, somarDias } from "./estoque";
 const MESES = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
 
 /** Ordem das colunas parecida com a planilha do posto: comum, aditivada, etanol, diesel. */
-function pesoProduto(nome: string) {
+export function pesoProduto(nome: string) {
   const n = nome.toLowerCase();
   if (n.includes("gasolina") && n.includes("comum")) return 1;
   if (n.includes("aditivada")) return 2;

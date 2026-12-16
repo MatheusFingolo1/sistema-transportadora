@@ -21,6 +21,7 @@ export default async function Inicio() {
     <div>
       <Titulo>Olá, {usuario.nome ?? usuario.email}</Titulo>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {admin && <Cartao href="/calculadora" titulo="Calculadora de pedido" texto="Estoque das 00:00 de cada posto, venda média, chegada e quanto cabe." />}
         {admin && <Cartao href="/viagens/nova" titulo="Programar viagem" texto="Bases, postos, produtos, pedidos, compartimentos e mensagem para o motorista." />}
         <Cartao
           href="/viagens"
@@ -28,7 +29,7 @@ export default async function Inicio() {
           texto={usuario.papel === "motorista" ? "Viagens aprovadas para você e relatório de descarga." : "Viagens programadas e relatórios de descarga."}
         />
         {(admin || usuario.papel === "posto") && (
-          <Cartao href="/estoque" titulo="Estoque diário" texto="Medição dos tanques às 00:00, venda estimada x venda informada." />
+          <Cartao href="/estoque" titulo="Estoque diário" texto="Estoque das 00:00, venda estimada x venda informada e planilha." />
         )}
         {(admin || usuario.papel === "posto") && (
           <Cartao href="/conciliacao" titulo="Conciliação das descargas" texto="Confirmar descargas, divergências, destrocas e devoluções." />

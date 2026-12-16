@@ -1,5 +1,6 @@
 import "server-only";
 import { criarClienteServidor } from "./supabase/server";
+import { hojeBrasilia } from "./formato";
 
 export type Tanque = { id: string; numero: number; produto_id: string; capacidade_l: number; ativo: boolean };
 export type Medicao = { id: string; data: string; observacoes: string | null; registrado_em: string; tanques: { tanque_id: string; produto_id: string; capacidade_l: number; volume_l: number }[] };
@@ -105,7 +106,7 @@ export async function calcularFechamento(postoId: string, data: string, tanques:
  */
 export async function estoqueEstimadoAtual(postoId: string, tanques: Tanque[]) {
   const supabase = await criarClienteServidor();
-  const { data: ultima } = await supabase.from("estoque_medicoes").select("data").eq("posto_id", postoId).order("data", { ascending: false }).limit(1).maybeSingle();
+  const { data: ultima } = await supabase.from("estoque_medicoes").select("data").eq("posto_id", postoId).lte("data", hojeBrasilia()).order("data", { ascending: false }).limit(1).maybeSingle();
   if (!ultima) return null;
   const medicao = await lerMedicao(postoId, ultima.data);
   const { data: desc } = await supabase.rpc("descargas_desde", { p_posto: postoId, p_inicio: `${ultima.data}T00:00:00-03:00` });
