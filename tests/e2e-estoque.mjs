@@ -125,9 +125,29 @@ try {
   await pa.getByRole("button", { name: "Confirmado" }).click();
   await pa.getByText(/Confirmado: estoque das 00:00 de/).waitFor();
   confere(true, "Estoque de segunda confirmado pelo administrador");
+  // venda diária fixa do posto
+  await pa.goto(`${URL_SITE}/calculadora/${via.id}?data=${hoje}`);
+  await pa.waitForLoadState("networkidle");
+  await pa.getByLabel("Venda fixa Gasolina comum", { exact: true }).fill("5.000");
+  await pa.getByLabel("Venda fixa Etanol", { exact: true }).fill("5200");
+  await pa.getByRole("button", { name: "Salvar venda fixa" }).click();
+  await pa.getByText(/Venda diária fixa salva/).waitFor();
   await calcular(hoje, ["13.040", "8.590", "11.449", "10.775", "11.452", "8.637"]);
   const vendaPadrao = await pa.getByLabel("Venda média Gasolina comum", { exact: true }).inputValue();
-  confere(vendaPadrao === "5000", "Venda média do último lançamento já vem preenchida");
+  const vendaEt = await pa.getByLabel("Venda média Etanol", { exact: true }).inputValue();
+  confere(vendaPadrao === "5000" && vendaEt === "5200", "Venda diária fixa do posto já vem preenchida na calculadora");
+  // barra de postos na ordem pedida
+  const nomesBarra = (await pa.locator("[data-barra-postos] a[href^='/calculadora/']").allInnerTexts()).map((t) => t.trim()).filter((t) => !/[←→]/.test(t));
+  const esperado = ["Via light", "Via iguaçu", "Providência", "Cascão", "Dinnei", "Josi", "Nordeste petróleo", "Novo Sonap", "Parada certa", "Netinho", "V1", "Queimados"];
+  confere(esperado.every((n, i) => nomesBarra[i] === n), `Postos na ordem pedida (${nomesBarra.join(", ")})`);
+  const { data: novo } = await admin.from("postos").insert({ nome: `Posto novo ${sufixo}`, motivo_alteracao: "teste" }).select("ordem").single();
+  const { data: maxOrdem } = await admin.from("postos").select("ordem").order("ordem", { ascending: false }).limit(1).single();
+  confere(novo.ordem === maxOrdem.ordem, "Posto novo vai para o fim da fila");
+  await admin.from("postos").delete().eq("nome", `Posto novo ${sufixo}`);
+  const hrefProx = await pa.locator("[data-proximo-posto]").getAttribute("href");
+  const { data: iguacu } = await admin.from("postos").select("id").eq("nome", "Via iguaçu").single();
+  confere(hrefProx === `/calculadora/${iguacu.id}?data=${hoje}`, "Botão de próximo posto leva ao Via iguaçu mantendo a data");
+  await calcular(hoje, ["13.040", "8.590", "11.449", "10.775", "11.452", "8.637"]);
   await pa.getByRole("button", { name: "Confirmado" }).click();
   await pa.getByText(/Confirmado: estoque das 00:00 de/).waitFor();
   confere(true, "Estoque de terça confirmado pelo administrador");

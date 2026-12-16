@@ -5,7 +5,8 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { data as fData, dataHora, hojeBrasilia } from "@/lib/formato";
 import { carregarTanques, diaSemana, lerMedicao, somarDias } from "@/lib/estoque";
 import { pesoProduto } from "@/lib/exportar-estoque";
-import { salvarCalculadora } from "@/lib/acoes/estoque";
+import { salvarCalculadora, salvarVendaFixa } from "@/lib/acoes/estoque";
+import { BarraPostos } from "@/components/barra-postos";
 import { Formulario } from "@/components/formulario";
 import { CamposCalculadora } from "@/components/campos-calculadora";
 import { HistoricoAlteracoes } from "@/components/historico";
@@ -30,14 +31,14 @@ export default async function CalculadoraPosto({ params, searchParams }: PagePro
   const { data: previsoes } = medicao
     ? await supabase.from("estoque_medicao_produtos").select("id, produto_id, venda_prevista_l, chegada_prevista_l").eq("medicao_id", medicao.id)
     : { data: [] };
-  // Venda média: a última usada para este posto, para não precisar digitar todo dia
-  const { data: ultimas } = await supabase
-    .from("estoque_medicao_produtos")
-    .select("produto_id, venda_prevista_l, estoque_medicoes!inner(posto_id, data)")
-    .eq("estoque_medicoes.posto_id", postoId)
-    .not("venda_prevista_l", "is", null)
-    .order("estoque_medicoes(data)", { ascending: false })
-    .limit(50);
+  // Venda diária fixa do posto (preenche a calculadora)
+  const { data: fixas } = await supabase.from("posto_venda_fixa").select("produto_id, volume_l").eq("posto_id", postoId);
+  // Barra de postos: ordem fixa e situação do estoque desta data
+  const [{ data: todosPostos }, { data: tanquesTodos }, { data: lancadosData }] = await Promise.all([
+    supabase.from("postos").select("id, nome").eq("ativo", true).order("ordem"),
+    supabase.from("posto_tanques").select("posto_id").eq("ativo", true),
+    supabase.from("estoque_medicoes").select("posto_id").eq("data", data),
+  ]);
   const { data: linhasTanques } = medicao ? await supabase.from("estoque_medicao_tanques").select("id").eq("medicao_id", medicao.id) : { data: [] };
   const { data: lancados } = await supabase.from("estoque_medicoes").select("id, data, registrado_em").eq("posto_id", postoId).order("data", { ascending: false }).limit(10);
 
@@ -46,8 +47,8 @@ export default async function CalculadoraPosto({ params, searchParams }: PagePro
   );
   const produtosCalc = idsProdutos.map((id) => {
     const pv = previsoes?.find((x) => x.produto_id === id);
-    const ultima = ultimas?.find((x) => x.produto_id === id);
-    return { id, nome: nomeProduto(id), venda: pv ? pv.venda_prevista_l : (ultima?.venda_prevista_l ?? null), chegada: pv ? pv.chegada_prevista_l : null };
+    const fixa = fixas?.find((x) => x.produto_id === id);
+    return { id, nome: nomeProduto(id), venda: pv ? pv.venda_prevista_l : (fixa?.volume_l ?? null), chegada: pv ? pv.chegada_prevista_l : null };
   });
   const tanquesCalc = tanques.map((t) => ({ ...t, volume: medicao?.tanques.find((x) => x.tanque_id === t.id)?.volume_l ?? null }));
 
@@ -59,6 +60,15 @@ export default async function CalculadoraPosto({ params, searchParams }: PagePro
         </Link>
       </p>
       <Titulo>Calculadora de pedido: {posto.nome}</Titulo>
+      <BarraPostos
+        postos={(todosPostos ?? []).map((p) => ({
+          id: p.id,
+          nome: p.nome,
+          situacao: !(tanquesTodos ?? []).some((t) => t.posto_id === p.id) ? "sem-tanques" : (lancadosData ?? []).some((m) => m.posto_id === p.id) ? "lancado" : "pendente",
+        }))}
+        atual={postoId}
+        data={data}
+      />
 
       {!tanques.length ? (
         <Secao titulo="Tanques">
@@ -97,6 +107,31 @@ export default async function CalculadoraPosto({ params, searchParams }: PagePro
                   <input name="motivo_alteracao" className={estiloInput} />
                 </label>
               )}
+            </div>
+          </Formulario>
+        </Secao>
+      )}
+
+      {tanques.length > 0 && (
+        <Secao titulo="Venda diária fixa do posto">
+          <p className="mb-3 text-sm text-slate-600">
+            Estes valores já vêm preenchidos na calculadora todos os dias. Se num dia específico a venda for diferente, mude só na calculadora: a venda fixa continua igual.
+          </p>
+          <Formulario acao={salvarVendaFixa.bind(null, postoId)} textoBotao="Salvar venda fixa">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {idsProdutos.map((id) => (
+                <label key={id} className="block">
+                  <input type="hidden" name="produto" value={id} />
+                  <span className="text-sm font-medium text-slate-700">{nomeProduto(id)} (L por dia)</span>
+                  <input
+                    name={`fixa_${id}`}
+                    aria-label={`Venda fixa ${nomeProduto(id)}`}
+                    inputMode="numeric"
+                    defaultValue={fixas?.find((x) => x.produto_id === id)?.volume_l ?? ""}
+                    className={estiloInput}
+                  />
+                </label>
+              ))}
             </div>
           </Formulario>
         </Secao>

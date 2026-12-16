@@ -126,6 +126,6 @@ export async function estoqueEstimadoAtual(postoId: string, tanques: Tanque[]) {
 export async function postosDoUsuario(admin: boolean) {
   const supabase = await criarClienteServidor();
   // As permissões do banco já limitam o escritório aos próprios postos
-  const { data } = await supabase.from("postos").select("id, nome, ativo").order("nome");
+  const { data } = await supabase.from("postos").select("id, nome, ativo").order("ordem");
   return (data ?? []).filter((p) => admin || p.ativo);
 }

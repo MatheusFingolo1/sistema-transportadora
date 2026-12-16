@@ -149,3 +149,32 @@ export async function salvarVendas(postoId: string, data: string, _: EstadoForm,
   revalidatePath(`/estoque/${postoId}`);
   return { ok: "Vendas registradas." };
 }
+
+/** Administrador: venda diária fixa do posto por produto (preenche a calculadora). */
+export async function salvarVendaFixa(postoId: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirAdmin();
+  const supabase = await criarClienteServidor();
+  const produtos = form.getAll("produto").map(String);
+  const { data: atuais } = await supabase.from("posto_venda_fixa").select("id, produto_id, volume_l").eq("posto_id", postoId);
+  let mudou = 0;
+  for (const p of produtos) {
+    const v = campoInteiro(form, `fixa_${p}`);
+    if (v !== null && (Number.isNaN(v) || v < 0)) return { erro: "Informe a venda diária em litros (números inteiros)." };
+    const atual = atuais?.find((a) => a.produto_id === p);
+    if (v === null) {
+      if (atual) {
+        await supabase.from("posto_venda_fixa").delete().eq("id", atual.id);
+        mudou++;
+      }
+      continue;
+    }
+    if (atual?.volume_l === v) continue;
+    const { error } = atual
+      ? await supabase.from("posto_venda_fixa").update({ volume_l: v, motivo_alteracao: "Venda diária fixa alterada" }).eq("id", atual.id)
+      : await supabase.from("posto_venda_fixa").insert({ posto_id: postoId, produto_id: p, volume_l: v, motivo_alteracao: "Venda diária fixa" });
+    if (error) return { erro: error.message };
+    mudou++;
+  }
+  revalidatePath(`/calculadora/${postoId}`);
+  return mudou ? { ok: "Venda diária fixa salva. Ela já vem preenchida na calculadora." } : { erro: "Nenhuma alteração." };
+}

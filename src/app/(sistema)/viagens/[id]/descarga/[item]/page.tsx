@@ -24,7 +24,7 @@ export default async function RegistrarDescarga({ params }: PageProps<"/viagens/
 
   const [{ data: bases }, { data: postos }, { data: produtos }] = await Promise.all([
     supabase.from("bases").select("id, nome").eq("ativo", true).order("nome"),
-    supabase.from("postos").select("id, nome").eq("ativo", true).order("nome"),
+    supabase.from("postos").select("id, nome").eq("ativo", true).order("ordem"),
     supabase.from("produtos").select("id, nome").eq("ativo", true).order("nome"),
   ]);
   const nomes = await nomesPorIds({ bases: [base.base_id], postos: [entrega.posto_nota_id, entrega.posto_destino_id], produtos: [item.produto_id], caminhoes: [lida.viagem.caminhao_id] });

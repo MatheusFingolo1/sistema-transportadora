@@ -17,7 +17,7 @@ export async function ListaCadastro({ tabela, busca }: { tabela: DefCadastro["ta
   const def = CADASTROS[tabela];
   const usuario = await obterUsuario();
   const supabase = await criarClienteServidor();
-  let consulta = supabase.from(tabela).select("*").order("nome");
+  let consulta = supabase.from(tabela).select("*").order(tabela === "postos" ? "ordem" : "nome");
   if (busca) consulta = consulta.ilike("nome", `%${busca}%`);
   const { data } = await consulta;
   const registros = (data ?? []) as Registro[];
