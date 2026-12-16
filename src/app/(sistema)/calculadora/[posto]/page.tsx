@@ -24,7 +24,7 @@ export default async function CalculadoraPosto({ params, searchParams }: PagePro
 
   const hoje = hojeBrasilia();
   const limite = somarDias(hoje, 7);
-  const data = typeof dataParam === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dataParam) && dataParam <= limite ? dataParam : somarDias(hoje, 1);
+  const data = typeof dataParam === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dataParam) && dataParam <= limite ? dataParam : hoje;
 
   const tanques = (await carregarTanques(postoId)).filter((t) => t.ativo);
   const medicao = await lerMedicao(postoId, data);

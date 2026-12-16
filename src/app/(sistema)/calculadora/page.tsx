@@ -2,7 +2,7 @@ import Link from "next/link";
 import { exigirAdmin } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { data as fData, hojeBrasilia } from "@/lib/formato";
-import { postosDoUsuario, somarDias } from "@/lib/estoque";
+import { postosDoUsuario } from "@/lib/estoque";
 import { Celula, Etiqueta, Tabela, Titulo, Vazio } from "@/components/ui";
 
 export default async function Calculadora() {
@@ -13,7 +13,7 @@ export default async function Calculadora() {
     supabase.from("posto_tanques").select("posto_id").eq("ativo", true),
     supabase.from("estoque_medicoes").select("posto_id, data").order("data", { ascending: false }).limit(3000),
   ]);
-  const amanha = somarDias(hojeBrasilia(), 1);
+  const hoje = hojeBrasilia();
 
   return (
     <div>
@@ -27,7 +27,7 @@ export default async function Calculadora() {
             <Vazio>Nenhum posto cadastrado.</Vazio>
           </div>
         ) : (
-          <Tabela cabecalho={["Posto", "Tanques", "Último estoque lançado", `Estoque de amanhã (${fData(amanha)})`]}>
+          <Tabela cabecalho={["Posto", "Tanques", "Último estoque lançado", `Estoque de hoje (${fData(hoje)})`]}>
             {postos.map((p) => {
               const qtd = (tanques ?? []).filter((t) => t.posto_id === p.id).length;
               const datas = (medicoes ?? []).filter((m) => m.posto_id === p.id).map((m) => m.data);
@@ -40,7 +40,7 @@ export default async function Calculadora() {
                   </Celula>
                   <Celula>{qtd ? qtd : <span className="italic text-slate-400">sem tanques cadastrados</span>}</Celula>
                   <Celula>{datas[0] ? fData(datas[0]) : <span className="italic text-slate-400">nenhum</span>}</Celula>
-                  <Celula>{!qtd ? "—" : datas.includes(amanha) ? <Etiqueta tipo="real">lançado</Etiqueta> : <Etiqueta tipo="alerta">pendente</Etiqueta>}</Celula>
+                  <Celula>{!qtd ? "—" : datas.includes(hoje) ? <Etiqueta tipo="real">lançado</Etiqueta> : <Etiqueta tipo="alerta">pendente</Etiqueta>}</Celula>
                 </tr>
               );
             })}
