@@ -18,6 +18,11 @@ export default async function Calculadora() {
   return (
     <div>
       <Titulo>Calculadora de pedido</Titulo>
+      <p className="mb-3">
+        <Link href="/calculadora/amanha" className="inline-block rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+          Ver o que cabe amanhã em cada posto
+        </Link>
+      </p>
       <p className="mb-4 text-sm text-slate-600">
         Escolha o posto, lance o estoque das 00:00 de cada tanque, a venda média e o que vai chegar. Ao clicar em <strong>Confirmado</strong>, o estoque aparece na tela do posto.
       </p>

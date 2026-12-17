@@ -143,6 +143,16 @@ try {
   const vendaPadrao = await pa.getByLabel("Venda média Gasolina comum", { exact: true }).inputValue();
   const vendaEt = await pa.getByLabel("Venda média Etanol", { exact: true }).inputValue();
   confere(vendaPadrao === "5000" && vendaEt === "5200", "Venda diária fixa do posto já vem preenchida na calculadora");
+  // relatório "o que cabe amanhã"
+  await pa.goto(`${URL_SITE}/calculadora/amanha?data=${ontem}`);
+  await pa.waitForLoadState("load");
+  const rel = await pa.getByLabel("Relatório cabe amanhã").innerText();
+  if (process.env.DEPURAR) console.log(rel);
+  const blocoVia = rel.split("\n\n").find((b) => b.startsWith("Via light\n")) ?? "";
+  confere(blocoVia.includes("GC: 4.583"), `Cabe amanhã: Via light GC 4.583 (${blocoVia.replace(/\n/g, " | ")})`);
+  confere(/^(GA|ET|S-10): /m.test(blocoVia) && !/Diesel|Etanol/.test(blocoVia), "Cabe amanhã usa as siglas dos produtos");
+  await pa.goto(`${URL_SITE}/calculadora/${via.id}?data=${hoje}`);
+  await pa.waitForLoadState("load");
   // barra de postos na ordem pedida
   const nomesBarra = (await pa.locator("[data-barra-postos] a[href^='/calculadora/']").allInnerTexts()).map((t) => t.trim()).filter((t) => !/[←→]/.test(t));
   const esperado = ["Via light", "Via iguaçu", "Providência", "Cascão", "Dinnei", "Josi", "Nordeste petróleo", "Novo Sonap", "Parada certa", "Netinho", "Fórmula V1", "Queimados", "V1"];

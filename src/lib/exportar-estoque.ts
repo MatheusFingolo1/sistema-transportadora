@@ -10,6 +10,7 @@ export function pesoProduto(nome: string) {
   const n = nome.toLowerCase();
   if (n.includes("gasolina") && n.includes("comum")) return 1;
   if (n.includes("aditivada")) return 2;
+  if (n.includes("podium") || n.includes("premium") || n.includes("v-power")) return 2.5;
   if (n.includes("etanol")) return 3;
   if (n.includes("10")) return 4;
   if (n.includes("500")) return 5;
