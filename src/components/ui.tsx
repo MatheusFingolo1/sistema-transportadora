@@ -12,7 +12,7 @@ export function Titulo({ children, acoes }: { children: ReactNode; acoes?: React
 
 export function Secao({ titulo, children, acoes }: { titulo: string; children: ReactNode; acoes?: ReactNode }) {
   return (
-    <section className="mb-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="mb-6 rounded-lg border border-slate-200 border-t-2 border-t-[#0B2545] bg-white p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-slate-800">{titulo}</h2>
         {acoes}

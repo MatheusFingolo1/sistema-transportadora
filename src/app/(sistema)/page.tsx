@@ -4,7 +4,7 @@ import { Etiqueta, Titulo } from "@/components/ui";
 
 function Cartao({ href, titulo, texto, etiqueta }: { href: string; titulo: string; texto: string; etiqueta?: React.ReactNode }) {
   return (
-    <Link href={href} className="block rounded-lg border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-400">
+    <Link href={href} className="group block rounded-lg border border-slate-200 border-l-4 border-l-[#0B2545] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-l-amber-500 hover:shadow-md">
       <div className="mb-1 flex items-center gap-2">
         <h2 className="font-semibold text-slate-900">{titulo}</h2>
         {etiqueta}

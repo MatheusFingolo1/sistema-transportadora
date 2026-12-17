@@ -145,7 +145,7 @@ export async function gerarPlanilhaEstoque(postoId: string, postoNome: string, a
   const primeiroMes = datasComDados.length ? Math.min(ultimoMes, ...datasComDados.map((d) => Number(d.slice(5, 7)))) : ultimoMes;
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Sistema da transportadora";
+  wb.creator = "Rota do Sudeste";
   wb.created = new Date();
 
   for (let mes = primeiroMes; mes <= ultimoMes; mes++) {
