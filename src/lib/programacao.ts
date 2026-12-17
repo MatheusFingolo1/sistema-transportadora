@@ -369,61 +369,69 @@ function dataBR(d: string) {
   return `${dia}/${m}/${a}`;
 }
 
-export function gerarMensagem(p: Programacao, nomes: Nomes, caminhao: CaminhaoInfo | null): string {
-  const n = (mapa: Record<string, string>, id: string) => (id && mapa[id]) || "não informado";
-  const linhas: string[] = [];
-  linhas.push("*PROGRAMAÇÃO DE VIAGEM*");
-  linhas.push(`Data da retirada: ${dataBR(p.data_retirada)}`);
-  linhas.push(`Motorista: ${n(nomes.motoristas, p.motorista_id)}`);
-  linhas.push(`Caminhão: ${caminhao?.placa ?? "não informado"}`);
-  linhas.push(`Ordem da viagem: ${inteiro(p.ordem) ? `${inteiro(p.ordem)}ª` : "não informada"}`);
+/** Data de hoje em Brasília (AAAA-MM-DD). */
+function hojeBrasil(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+}
 
-  p.bases.forEach((b, bi) => {
-    linhas.push("");
-    linhas.push(`*BASE ${bi + 1}: ${n(nomes.bases, b.base_id)}*`);
-    linhas.push(`Horário previsto: ${b.horario_previsto || "não informado"}`);
+function somarDias(d: string, dias: number) {
+  const t = new Date(`${d}T12:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + dias);
+  return t.toISOString().slice(0, 10);
+}
+
+/** "Para amanhã - 18/12/2026", "Para hoje - 17/12/2026" ou "Para 20/12/2026 (domingo)". */
+function tituloData(d: string, hoje: string) {
+  if (!d) return "Data não informada";
+  if (d === hoje) return `Para hoje - ${dataBR(d)}`;
+  if (d === somarDias(hoje, 1)) return `Para amanhã - ${dataBR(d)}`;
+  const semana = new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+  return `Para ${dataBR(d)} (${semana})`;
+}
+
+/**
+ * Mensagem curta para o motorista, no modelo usado no WhatsApp:
+ * data, motorista e placa, viagem, horários nas bases e, por posto,
+ * "volume produto - pedido". Troca de nota aparece na própria linha.
+ */
+export function gerarMensagem(p: Programacao, nomes: Nomes, caminhao: CaminhaoInfo | null, hoje: string = hojeBrasil()): string {
+  const n = (mapa: Record<string, string>, id: string) => (id && mapa[id]) || "não informado";
+  const variasBases = p.bases.length > 1;
+  const linhas: string[] = [];
+
+  linhas.push(tituloData(p.data_retirada, hoje));
+  const motorista = p.motorista_id && nomes.motoristas[p.motorista_id] ? nomes.motoristas[p.motorista_id] : "não informado";
+  linhas.push(`Motorista ${motorista} retira ${caminhao?.placa ?? "placa não informada"}`);
+  linhas.push(`Viagem ${inteiro(p.ordem) ?? "não informada"}`);
+  for (const b of p.bases) linhas.push(`${b.horario_previsto ? b.horario_previsto.slice(0, 5) : "Horário não informado"} na base ${n(nomes.bases, b.base_id)}`);
+
+  // Agrupa por posto que recebe, na ordem em que aparecem
+  const grupos = new Map<string, string[]>();
+  p.bases.forEach((b) =>
     b.entregas.forEach((e) => {
-      linhas.push("");
-      if (e.descarrega_no_posto_nota || !e.posto_destino_id) {
-        linhas.push(`▸ Posto: *${n(nomes.postos, e.posto_nota_id)}*`);
-      } else {
-        linhas.push(`▸ Posto na nota: ${n(nomes.postos, e.posto_nota_id)}`);
-        linhas.push(`  Descarregar em: *${n(nomes.postos, e.posto_destino_id)}*`);
-        if (e.tratamento) {
-          let t = `  Tratamento: ${NOME_TRATAMENTO[e.tratamento]}`;
-          if (e.tratamento === "devolucao")
-            t += ` (posto ${n(nomes.postos, e.devolucao_posto_id)}, pedido original ${e.devolucao_pedido_original.trim() || "não informado"})`;
-          linhas.push(t);
-        }
-      }
+      const destino = destinoDaEntrega(e);
+      const lista = grupos.get(destino) ?? [];
+      const troca = !e.descarrega_no_posto_nota && e.posto_destino_id && e.posto_destino_id !== e.posto_nota_id;
       e.itens.forEach((i) => {
         const v = inteiro(i.volume_l);
-        linhas.push(`  • ${n(nomes.produtos, i.produto_id)}: ${v ? L(v) : "volume não informado"} (pedido ${i.numero_pedido.trim() || "não informado"})`);
+        const partes = [`${v ? fmt.format(v) : "volume não informado"} ${n(nomes.produtos, i.produto_id).toLowerCase()}${variasBases ? ` ${n(nomes.bases, b.base_id)}` : ""}`];
+        if (troca) partes.push(`Nota do ${n(nomes.postos, e.posto_nota_id)} vai cair no ${n(nomes.postos, e.posto_destino_id)}`);
+        partes.push(i.numero_pedido.trim() || "pedido não informado");
+        lista.push(partes.join(" - "));
       });
-      if (e.observacao.trim()) linhas.push(`  Obs.: ${e.observacao.trim()}`);
-    });
-  });
-
-  if (caminhao && p.alocacoes.length) {
-    const itens = itensPlanos(p, nomes);
+      if (e.observacao.trim()) lista.push(`Obs.: ${e.observacao.trim()}`);
+      grupos.set(destino, lista);
+    }),
+  );
+  for (const [posto, lista] of grupos) {
     linhas.push("");
-    linhas.push("*COMPARTIMENTOS*");
-    for (const c of caminhao.compartimentos) {
-      const lista = p.alocacoes.filter((a) => a.compartimento_numero === c.numero && itens.some((i) => i.chave === a.item_chave));
-      if (!lista.length) {
-        linhas.push(`C${c.numero} (${L(c.capacidade_l)}): vazio`);
-        continue;
-      }
-      const partes = lista.map((a) => {
-        const it = itens.find((i) => i.chave === a.item_chave)!;
-        return `${n(nomes.produtos, it.produto_id)} ${L(a.volume_l)} → ${n(nomes.postos, it.posto_destino_id)}`;
-      });
-      linhas.push(`C${c.numero} (${L(c.capacidade_l)}): ${partes.join("; ")}`);
-    }
+    linhas.push(n(nomes.postos, posto));
+    linhas.push(...lista);
   }
+
   if (p.observacoes.trim()) {
     linhas.push("");
-    linhas.push(`Observações: ${p.observacoes.trim()}`);
+    linhas.push(`Obs.: ${p.observacoes.trim()}`);
   }
   return linhas.join("\n");
 }

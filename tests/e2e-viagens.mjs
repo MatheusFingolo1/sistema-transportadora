@@ -142,9 +142,10 @@ try {
 
   const previa = await pa.getByLabel("Prévia da mensagem").innerText();
   confere(previa.includes("PED-A-1") && previa.includes("PED-B-7"), "Mensagem traz os números de pedido separados");
-  confere(previa.includes(`Posto na nota: ${postoB.nome}`) && previa.includes(`Descarregar em: *${postoC.nome}*`), "Mensagem mostra posto da nota e destino diferentes");
-  confere(previa.includes("Devolução") && previa.includes("ORIG-9"), "Mensagem mostra a devolução e o pedido original");
-  confere(previa.includes("Horário previsto: 07:00"), "Mensagem mostra o horário previsto");
+  if (process.env.DEPURAR) console.log(previa);
+  confere(previa.includes(`Nota do ${postoB.nome} vai cair no ${postoC.nome}`), "Mensagem mostra a troca de nota entre postos");
+  confere(/^Motorista .+ retira /m.test(previa) && /^Viagem \d/m.test(previa), "Mensagem curta: motorista, placa e viagem");
+  confere(/^07:00 na base /m.test(previa) && !previa.includes("COMPARTIMENTOS"), "Mensagem mostra o horário na base, sem compartimentos");
   await pa.getByRole("button", { name: "Copiar mensagem" }).click();
   const copiado = await pa.evaluate(() => navigator.clipboard.readText());
   confere(copiado === previa.trim() || copiado.includes("PED-A-1"), "Botão Copiar mensagem copia o texto");
