@@ -48,7 +48,7 @@ export default async function CalculadoraPosto({ params, searchParams }: PagePro
   const produtosCalc = idsProdutos.map((id) => {
     const pv = previsoes?.find((x) => x.produto_id === id);
     const fixa = fixas?.find((x) => x.produto_id === id);
-    return { id, nome: nomeProduto(id), venda: pv ? pv.venda_prevista_l : (fixa?.volume_l ?? null), chegada: pv ? pv.chegada_prevista_l : null };
+    return { id, nome: nomeProduto(id), venda: pv?.venda_prevista_l ?? fixa?.volume_l ?? null, chegada: pv ? pv.chegada_prevista_l : null };
   });
   const tanquesCalc = tanques.map((t) => ({ ...t, volume: medicao?.tanques.find((x) => x.tanque_id === t.id)?.volume_l ?? null }));
 
@@ -95,7 +95,7 @@ export default async function CalculadoraPosto({ params, searchParams }: PagePro
           )}
           <Formulario acao={salvarCalculadora.bind(null, postoId)} textoBotao="Confirmado">
             <input type="hidden" name="data" value={data} />
-            <CamposCalculadora key={data} tanques={tanquesCalc} produtos={produtosCalc} />
+            <CamposCalculadora key={`${data}|${(fixas ?? []).map((f) => `${f.produto_id}:${f.volume_l}`).join(",")}`} tanques={tanquesCalc} produtos={produtosCalc} />
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">Observações</span>
