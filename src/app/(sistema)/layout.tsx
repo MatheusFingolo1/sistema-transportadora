@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { obterUsuario, NOME_PAPEL } from "@/lib/auth";
 import { sair } from "@/lib/acoes/login";
+import { Marca } from "@/components/marca";
+import { MenuPrincipal } from "@/components/menu-principal";
 
 export default async function LayoutSistema({ children }: LayoutProps<"/">) {
   const usuario = await obterUsuario();
@@ -21,24 +23,18 @@ export default async function LayoutSistema({ children }: LayoutProps<"/">) {
 
   return (
     <div className="min-h-screen">
-      <header className="bg-slate-900 text-white">
+      <header className="border-b-4 border-amber-500 bg-gradient-to-r from-[#0B2545] via-[#12345e] to-[#154a87] text-white shadow-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link href="/" className="font-semibold">Sistema da transportadora</Link>
-          <nav className="flex flex-wrap gap-1 text-sm">
-            {links
-              .filter((l) => l.mostrar)
-              .map((l) => (
-                <Link key={l.href} href={l.href} className="rounded px-3 py-1.5 hover:bg-slate-700">
-                  {l.texto}
-                </Link>
-              ))}
-          </nav>
+          <Link href="/" aria-label="Rota do Sudeste: início">
+            <Marca />
+          </Link>
+          <MenuPrincipal links={links.filter((l) => l.mostrar).map(({ href, texto }) => ({ href, texto }))} />
           <div className="flex items-center gap-3 text-sm">
-            <span className="text-slate-300">
+            <span className="text-slate-200">
               {usuario.nome ?? usuario.email} · {usuario.papel ? NOME_PAPEL[usuario.papel] : "sem acesso liberado"}
             </span>
             <form action={sair}>
-              <button className="rounded border border-slate-600 px-3 py-1 hover:bg-slate-700">Sair</button>
+              <button className="rounded-md border border-white/30 px-3 py-1 hover:bg-white/10">Sair</button>
             </form>
           </div>
         </div>
@@ -53,6 +49,7 @@ export default async function LayoutSistema({ children }: LayoutProps<"/">) {
           children
         )}
       </main>
+      <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-slate-400">Rota do Sudeste · transporte de combustíveis</footer>
     </div>
   );
 }

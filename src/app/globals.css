@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+/*
+ * Identidade visual da Rota do Sudeste: azul-marinho (estrada/noite) e âmbar (sol/combustível).
+ * Os tons "blue" do sistema passam a usar o azul da marca, para botões e links ficarem padronizados.
+ */
+@theme {
+  --color-blue-50: #eef4fb;
+  --color-blue-100: #d6e4f5;
+  --color-blue-200: #adc8ea;
+  --color-blue-500: #2f6db5;
+  --color-blue-600: #1f5a9e;
+  --color-blue-700: #154a87;
+  --color-blue-800: #0f3a6c;
+  --color-blue-900: #0b2545;
+  --color-marca: #0b2545;
+  --color-destaque: #f59e0b;
+}
+
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
