@@ -178,3 +178,43 @@ export async function salvarVendaFixa(postoId: string, _: EstadoForm, form: Form
   revalidatePath(`/calculadora/${postoId}`);
   return mudou ? { ok: "Venda diária fixa salva. Ela já vem preenchida na calculadora." } : { erro: "Nenhuma alteração." };
 }
+
+/** Administrador: lança uma descarga sem viagem (dias retroativos), que entra nas contas do estoque. */
+export async function salvarDescargaManual(postoId: string, data: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirAdmin();
+  const produto = campo(form, "produto_id");
+  const volume = campoInteiro(form, "volume_l");
+  const hora = campo(form, "hora") ?? "12:00";
+  if (!produto) return { erro: "Escolha o produto." };
+  if (!volume || Number.isNaN(volume) || volume <= 0) return { erro: "Informe o volume descarregado em litros." };
+  if (!/^\d{2}:\d{2}$/.test(hora)) return { erro: "Informe o horário da descarga (ex.: 14:30)." };
+  const quando = `${data}T${hora}:00-03:00`;
+  if (new Date(quando).getTime() > Date.now() + 15 * 60e3) return { erro: "A descarga não pode estar no futuro." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("descargas_manuais").insert({
+    posto_id: postoId,
+    produto_id: produto,
+    volume_l: volume,
+    data_hora_descarga: quando,
+    nota_fiscal: campo(form, "nota_fiscal"),
+    observacoes: campo(form, "observacoes"),
+    motivo_alteracao: "Descarga lançada pelo administrador",
+  });
+  if (error) return { erro: error.message };
+  revalidatePath(`/estoque/${postoId}/${data}`);
+  revalidatePath(`/estoque/${postoId}`);
+  return { ok: "Descarga lançada. Ela já entra no cálculo do estoque e na planilha." };
+}
+
+/** Administrador: cancela uma descarga lançada manualmente (fica no histórico). */
+export async function cancelarDescargaManual(postoId: string, data: string, id: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirAdmin();
+  const motivo = campo(form, "motivo_alteracao");
+  if (!motivo) return { erro: "Informe o motivo do cancelamento." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("descargas_manuais").update({ ativo: false, motivo_alteracao: motivo }).eq("id", id);
+  if (error) return { erro: error.message };
+  revalidatePath(`/estoque/${postoId}/${data}`);
+  revalidatePath(`/estoque/${postoId}`);
+  return { ok: "Descarga cancelada." };
+}

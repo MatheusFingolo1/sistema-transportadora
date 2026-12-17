@@ -6,6 +6,7 @@ import { data as fData, dataHora, hojeBrasilia, litros } from "@/lib/formato";
 import { calcularFechamento, carregarTanques, diaSemana, estoqueEstimadoAtual, lerMedicao, somarDias } from "@/lib/estoque";
 import { ExportarPlanilha } from "@/components/exportar-planilha";
 import { ResultadoVenda } from "@/components/resultado-venda";
+import { VendaEstimada } from "@/components/venda-estimada";
 import { BotaoLink, Celula, Etiqueta, Secao, Tabela, Titulo, Vazio, estiloInput } from "@/components/ui";
 
 export default async function EstoquePosto({ params, searchParams }: PageProps<"/estoque/[posto]">) {
@@ -145,10 +146,12 @@ export default async function EstoquePosto({ params, searchParams }: PageProps<"
                   )}
                 </Celula>
                 <Celula>{nomeProduto(l.produto_id)}</Celula>
-                <Celula>{l.estimada === null ? <span className="italic text-slate-400">falta medição</span> : litros(l.estimada)}</Celula>
+                <Celula>
+                  <VendaEstimada valor={l.estimada} vazio={<span className="italic text-slate-400">falta estoque lançado</span>} />
+                </Celula>
                 <Celula>{l.informada === null ? <span className="italic text-slate-400">não informada</span> : litros(l.informada)}</Celula>
                 <Celula>
-                  <ResultadoVenda diferenca={l.diferenca} />
+                  <ResultadoVenda diferenca={l.estimada !== null && l.estimada < 0 ? null : l.diferenca} />
                 </Celula>
               </tr>
             ));
