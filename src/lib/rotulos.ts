@@ -21,6 +21,7 @@ export const NOME_TABELA: Record<string, string> = {
   estoque_medicoes: "Medição de estoque",
   estoque_medicao_tanques: "Medição do tanque",
   estoque_medicao_produtos: "Previsão da calculadora",
+  descargas_manuais: "Descarga lançada pelo administrador",
   estoque_vendas: "Venda informada",
 };
 

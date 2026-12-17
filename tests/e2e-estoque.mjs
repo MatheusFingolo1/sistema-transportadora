@@ -253,6 +253,41 @@ try {
   const { data: outroPosto } = await admin.from("postos").select("id").neq("id", via.id).limit(1).single();
   const r = await pe.request.get(`${URL_SITE}/estoque/${outroPosto.id}/exportar`);
   confere(r.status() === 404, "Escritório não baixa a planilha de outro posto");
+
+  console.log("\n6) Descarga retroativa lançada pelo administrador");
+  // dia antes de ontem: estoque sobe sem descarga -> aviso; depois admin lança descarga
+  const anteontem = new Date(Date.now() - 51 * 3600e3).toISOString().slice(0, 10);
+  await calcular(anteontem, ["5.000", "9.718", "8.012", "6.533", "5.000", "9.179"]);
+  await pa.getByRole("button", { name: "Confirmado" }).click();
+  await pa.getByText(/Confirmado: estoque das 00:00 de/).waitFor();
+  // GC: 10.000 em anteontem -> 20.417 em ontem = subiu 10.417 sem descarga
+  await pa.goto(`${URL_SITE}/estoque/${via.id}/${anteontem}`);
+  await pa.waitForLoadState("networkidle");
+  const gcAviso = (await pa.locator("tr", { hasText: "Gasolina comum" }).first().innerText()).replace(/\s+/g, " ");
+  confere(gcAviso.includes("Descarga não registrada") && gcAviso.includes("10.417 L") && !gcAviso.includes("-10.417"), `Negativo vira aviso de descarga não registrada (${gcAviso})`);
+  const desc = pa.locator("[data-lancar-descarga]");
+  await desc.getByLabel("Produto da descarga").selectOption({ label: "Gasolina comum" });
+  await desc.getByLabel("Volume da descarga").fill("10.500");
+  await desc.getByLabel("Horário da descarga").fill("15:30");
+  await desc.getByLabel("Nota fiscal").fill("123456");
+  await desc.getByRole("button", { name: "Lançar descarga" }).click();
+  await pa.getByText(/Descarga lançada\. Ela já entra/).waitFor();
+  await pa.reload();
+  const gcOk = (await pa.locator("tr", { hasText: "Gasolina comum" }).first().innerText()).replace(/\s+/g, " ");
+  // 10.000 + 10.500 − 20.417 = 83
+  confere(gcOk.includes("10.500 L") && gcOk.includes("83 L") && !gcOk.includes("Descarga não registrada"), `Com a descarga lançada a conta fecha: 10.000 + 10.500 − 20.417 = 83 (${gcOk})`);
+  const { data: man } = await cli.from("descargas_manuais").select("id").eq("posto_id", via.id);
+  confere(man?.length === 1, "Escritório vê a descarga lançada pelo administrador");
+  const { error: eMan } = await cli.from("descargas_manuais").insert({ posto_id: via.id, produto_id: produtos["Gasolina comum"], volume_l: 1, data_hora_descarga: new Date().toISOString() });
+  confere(!!eMan, "Escritório não lança descarga manual");
+  // cancelar
+  await pa.getByText("Cancelar", { exact: true }).click();
+  await pa.getByLabel("Motivo do cancelamento").fill("teste de cancelamento");
+  await pa.getByRole("button", { name: "Confirmar cancelamento" }).click();
+  await pa.getByText("cancelada", { exact: true }).waitFor();
+  await pa.reload();
+  const gcCanc = (await pa.locator("tr", { hasText: "Gasolina comum" }).first().innerText()).replace(/\s+/g, " ");
+  confere(gcCanc.includes("Descarga não registrada"), "Descarga cancelada sai da conta");
 } catch (e) {
   falhas.push(`Erro: ${e.message}`);
   console.error(e);
