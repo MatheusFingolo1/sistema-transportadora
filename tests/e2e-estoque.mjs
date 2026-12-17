@@ -132,6 +132,13 @@ try {
   await pa.getByLabel("Venda fixa Etanol", { exact: true }).fill("5200");
   await pa.getByRole("button", { name: "Salvar venda fixa" }).click();
   await pa.getByText(/Venda diária fixa salva/).waitFor();
+  await pa.waitForTimeout(800);
+  confere((await pa.getByLabel("Venda média Etanol", { exact: true }).inputValue()) === "5200", "Ao salvar a venda fixa, a venda do dia é preenchida na hora (sem recarregar)");
+  await pa.goto(`${URL_SITE}/calculadora/${via.id}?data=${ontem}`);
+  await pa.waitForLoadState("load");
+  const etOntem = await pa.getByLabel("Venda média Etanol", { exact: true }).inputValue();
+  const gcOntem = await pa.getByLabel("Venda média Gasolina comum", { exact: true }).inputValue();
+  confere(etOntem === "5200" && gcOntem === "5000", `Dia já confirmado sem venda usa a venda fixa; venda digitada é mantida (etanol ${etOntem}, GC ${gcOntem})`);
   await calcular(hoje, ["13.040", "8.590", "11.449", "10.775", "11.452", "8.637"]);
   const vendaPadrao = await pa.getByLabel("Venda média Gasolina comum", { exact: true }).inputValue();
   const vendaEt = await pa.getByLabel("Venda média Etanol", { exact: true }).inputValue();
