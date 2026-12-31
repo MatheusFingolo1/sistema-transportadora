@@ -6,9 +6,11 @@ import { exigirAdmin } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { CADASTROS, type DefCadastro } from "@/lib/cadastros";
 import { campo, type EstadoForm } from "@/lib/formato";
+import { normalizarCelular } from "@/lib/bot/telefone";
 
 function traduzirErro(msg: string, def: DefCadastro) {
   if (msg.includes("numero_acesso")) return "Já existe outro motorista com esse número de acesso.";
+  if (msg.includes("motoristas_telefone")) return "Já existe outro motorista com esse celular.";
   if (msg.includes("duplicate key") || msg.includes("unique")) return `Já existe um ${def.singular} com esse nome.`;
   return msg;
 }
@@ -26,7 +28,11 @@ export async function salvarCadastro(
 
   const dados: Record<string, string | boolean | null> = {};
   for (const c of def.campos) {
-    const v = campo(form, c.nome);
+    let v = campo(form, c.nome);
+    if (v && tabela === "motoristas" && c.nome === "telefone") {
+      v = normalizarCelular(v);
+      if (!v) return { erro: "Celular inválido. Informe com DDD, por exemplo (21) 99999-8888." };
+    }
     if (c.obrigatorio && !v) return { erro: `Preencha o campo ${c.rotulo}.` };
     if (v && c.padrao && !c.padrao.test(v)) return { erro: c.mensagemPadrao ?? `${c.rotulo} inválido.` };
     dados[c.nome] = v;
