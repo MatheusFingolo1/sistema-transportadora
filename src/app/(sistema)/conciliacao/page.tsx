@@ -15,7 +15,7 @@ export default async function Conciliacoes({ searchParams }: PageProps<"/concili
   const supabase = await criarClienteServidor();
   let consulta = supabase
     .from("conciliacoes")
-    .select("id, descarga_id, posto_id, papel, data_solicitada, estado, exige_manifestacao, manifestacao_em")
+    .select("id, descarga_id, posto_id, papel, data_solicitada, estado, exige_manifestacao, manifestacao_em, estoque_informado_em")
     .order("data_solicitada", { ascending: false })
     .limit(300);
   if (typeof estado === "string" && estado) consulta = consulta.eq("estado", estado);
@@ -101,6 +101,8 @@ export default async function Conciliacoes({ searchParams }: PageProps<"/concili
                       <span className="font-medium text-red-700">Manifestação obrigatória do escritório do posto da nota</span>
                     ) : c.estado === "concluida" ? (
                       "Nenhuma"
+                    ) : c.papel !== "nota" && !c.estoque_informado_em ? (
+                      <span className="font-medium text-red-700">Informar estoque inicial, descarga e estoque final</span>
                     ) : (
                       "Confirmar ou explicar"
                     )}

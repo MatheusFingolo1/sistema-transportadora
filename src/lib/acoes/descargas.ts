@@ -116,6 +116,57 @@ export async function mudarEstadoConciliacao(id: string, _: EstadoForm, form: Fo
   return { ok: "Estado atualizado." };
 }
 
+/** Escritório do posto que recebeu: estoque inicial, descarga e estoque final do produto (obrigatório para concluir). */
+export async function registrarEstoqueConciliacao(id: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
+  const usuario = await obterUsuario();
+  const inicial = campoInteiro(form, "estoque_inicial_l");
+  const descarga = campoInteiro(form, "estoque_descarga_l");
+  const final = campoInteiro(form, "estoque_final_l");
+  const invalido = (v: number | null): v is null => v === null || Number.isNaN(v);
+  if (invalido(inicial)) return { erro: "Informe o estoque inicial em litros (número inteiro; pode ser 0)." };
+  if (invalido(descarga)) return { erro: "Informe a descarga recebida em litros (número inteiro; pode ser 0)." };
+  if (invalido(final)) return { erro: "Informe o estoque final em litros (número inteiro; pode ser 0)." };
+
+  const supabase = await criarClienteServidor();
+  const { data: antes } = await supabase
+    .from("conciliacoes")
+    .select("papel, estoque_inicial_l, estoque_descarga_l, estoque_final_l, estoque_informado_em")
+    .eq("id", id)
+    .maybeSingle();
+  if (!antes) return { erro: "Conciliação não encontrada." };
+  if (antes.papel === "nota") return { erro: "Este posto não recebeu o produto, então não há estoque a informar." };
+  const motivo = campo(form, "motivo_alteracao");
+  if (antes.estoque_informado_em && !motivo) return { erro: "Para corrigir o estoque já informado, escreva o motivo (os valores anteriores ficam guardados)." };
+
+  const volumes = { estoque_inicial_l: inicial, estoque_descarga_l: descarga, estoque_final_l: final };
+  const { data: alterada, error } = await supabase
+    .from("conciliacoes")
+    .update({
+      ...volumes,
+      estoque_informado_em: new Date().toISOString(),
+      estoque_informado_por: usuario.id,
+      motivo_alteracao: motivo ?? "Estoque informado pelo escritório",
+    })
+    .eq("id", id)
+    .select("id");
+  if (error) return { erro: error.message };
+  if (!alterada?.length) return { erro: "Sem permissão para informar o estoque desta conciliação." };
+  await supabase.from("conciliacao_eventos").insert({
+    conciliacao_id: id,
+    tipo: "estoque",
+    comentario: motivo,
+    dados: {
+      ...volumes,
+      anterior: antes.estoque_informado_em
+        ? { estoque_inicial_l: antes.estoque_inicial_l, estoque_descarga_l: antes.estoque_descarga_l, estoque_final_l: antes.estoque_final_l }
+        : null,
+    },
+  });
+  revalidatePath(`/conciliacao/${id}`);
+  revalidatePath("/conciliacao");
+  return { ok: "Estoque registrado." };
+}
+
 export async function registrarManifestacao(id: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
   const usuario = await obterUsuario();
   const postoDescarga = campo(form, "manif_posto_descarga_id");

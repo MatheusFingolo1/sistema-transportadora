@@ -48,6 +48,7 @@ async function viagem(placa, motorista, dia, ordem, itens, estado = "concluida")
       }),
     );
     if (destinos) certo(await admin.from("conciliacoes").update({ manifestacao_em: new Date().toISOString(), manif_destino_saldo: "baixa" }).eq("descarga_id", d).eq("exige_manifestacao", true));
+    certo(await admin.from("conciliacoes").update({ estoque_inicial_l: 10000, estoque_descarga_l: volume, estoque_final_l: 10000, estoque_informado_em: new Date().toISOString() }).eq("descarga_id", d).neq("papel", "nota"));
     if (estado === "concluida") certo(await admin.from("conciliacoes").update({ estado }).eq("descarga_id", d));
   }
   return v.id;
