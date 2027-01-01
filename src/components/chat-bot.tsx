@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { EstadoForm } from "@/lib/formato";
 
@@ -32,9 +32,24 @@ function Enviar({ children, className }: { children: React.ReactNode; className:
 }
 
 /** Conversa no estilo WhatsApp. Botões só aparecem quando `acaoBotao` existe (simulador). */
-export function ChatBot({ mensagens, acao, acaoBotao, placeholder }: { mensagens: MensagemChat[]; acao: Acao; acaoBotao?: Acao; placeholder: string }) {
-  const [estado, executar] = useActionState(acao, undefined);
-  const [estadoBotao, executarBotao] = useActionState(acaoBotao ?? acao, undefined);
+export function ChatBot({
+  mensagens,
+  acao,
+  acaoBotao,
+  placeholder,
+  digitando = false,
+}: {
+  mensagens: MensagemChat[];
+  acao: Acao;
+  acaoBotao?: Acao;
+  placeholder: string;
+  /** Mostra a mensagem enviada e "digitando..." enquanto espera a resposta (simulador do bot). */
+  digitando?: boolean;
+}) {
+  const [estado, executar, enviandoTexto] = useActionState(acao, undefined);
+  const [estadoBotao, executarBotao, enviandoBotao] = useActionState(acaoBotao ?? acao, undefined);
+  const [enviada, setEnviada] = useState("");
+  const esperando = digitando && (enviandoTexto || enviandoBotao);
   const formRef = useRef<HTMLFormElement>(null);
   const fimRef = useRef<HTMLDivElement>(null);
   const ultima = mensagens[mensagens.length - 1];
@@ -43,6 +58,9 @@ export function ChatBot({ mensagens, acao, acaoBotao, placeholder }: { mensagens
     fimRef.current?.scrollIntoView({ block: "end" });
     formRef.current?.reset();
   }, [mensagens.length]);
+  useEffect(() => {
+    if (esperando) fimRef.current?.scrollIntoView({ block: "end" });
+  }, [esperando]);
 
   const erro = estado?.erro ?? estadoBotao?.erro;
   return (
@@ -59,7 +77,7 @@ export function ChatBot({ mensagens, acao, acaoBotao, placeholder }: { mensagens
               <div className="mt-2 flex flex-wrap gap-2">
                 {m.botoes.map((b) =>
                   acaoBotao && m.id === ultima?.id ? (
-                    <form key={b.id} action={executarBotao}>
+                    <form key={b.id} action={executarBotao} onSubmit={() => setEnviada(b.titulo)}>
                       <input type="hidden" name="botao_id" value={b.id} />
                       <input type="hidden" name="botao_titulo" value={b.titulo} />
                       <Enviar className="rounded-full border border-emerald-600 bg-white px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-50">{b.titulo}</Enviar>
@@ -74,9 +92,25 @@ export function ChatBot({ mensagens, acao, acaoBotao, placeholder }: { mensagens
             ) : null}
           </div>
         ))}
+        {esperando && (
+          <>
+            {enviada && (
+              <div className={`w-fit max-w-[85%] rounded-lg px-3 py-2 text-sm shadow-sm ${ESTILO.motorista}`}>
+                <p className="mb-0.5 text-[11px] font-semibold text-slate-500">Motorista · agora</p>
+                <p className="whitespace-pre-wrap">{enviada}</p>
+              </div>
+            )}
+            <div className={`w-fit rounded-lg px-3 py-2 text-sm italic text-slate-500 shadow-sm ${ESTILO.bot}`}>digitando...</div>
+          </>
+        )}
         <div ref={fimRef} />
       </div>
-      <form ref={formRef} action={executar} className="mt-3 flex gap-2">
+      <form
+        ref={formRef}
+        action={executar}
+        className="mt-3 flex gap-2"
+        onSubmit={(e) => setEnviada(String(new FormData(e.currentTarget).get("texto") ?? ""))}
+      >
         <textarea
           name="texto"
           rows={2}

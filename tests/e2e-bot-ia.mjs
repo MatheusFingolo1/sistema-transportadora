@@ -1,5 +1,5 @@
 // Teste do fluxo do bot COM a IA, usando o servidor falso (tests/mock-anthropic.mjs).
-// Site local iniciado com ANTHROPIC_API_KEY=teste ANTHROPIC_BASE_URL=http://127.0.0.1:4010
+// Site local iniciado com ANTHROPIC_API_KEY=teste ANTHROPIC_BASE_URL=http://127.0.0.1:4010 BOT_ATRASO_MIN=0 BOT_ATRASO_MAX=0
 import { createClient } from "@supabase/supabase-js";
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";

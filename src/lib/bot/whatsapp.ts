@@ -50,3 +50,12 @@ export async function enviarWhatsApp(telefone: string, saidas: Saida[]) {
     }
   }
 }
+
+/** Marca a mensagem como lida e mostra "digitando..." para o motorista (some sozinho em até 25 s ou quando a resposta chega). */
+export async function mostrarDigitando(waMessageId: string) {
+  try {
+    await postar({ status: "read", message_id: waMessageId, typing_indicator: { type: "text" } });
+  } catch (e) {
+    console.error("Não foi possível mostrar 'digitando':", e);
+  }
+}
