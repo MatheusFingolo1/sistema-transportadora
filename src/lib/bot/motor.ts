@@ -60,7 +60,7 @@ function resumoPendente(p: Pendente, ctx: ContextoMotorista, postos: { id: strin
   for (const it of p.itens) {
     const info = ctx.pendentes.find((x) => x.item_id === it.item_id)!;
     for (const d of it.destinos) {
-      const l = `${fmt.format(d.volume_l)} ${info.produto.toLowerCase()}` + (d.posto_id !== info.posto_nota_id ? ` (nota do ${info.posto_nota})` : "");
+      const l = `${info.produto}: ${fmt.format(d.volume_l)} L` + (d.posto_id !== info.posto_nota_id ? ` (nota do ${info.posto_nota})` : "");
       porPosto.set(d.posto_id, [...(porPosto.get(d.posto_id) ?? []), l]);
     }
   }
