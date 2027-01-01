@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { obterUsuario } from "@/lib/auth";
-import { Etiqueta, Titulo } from "@/components/ui";
+import { Titulo } from "@/components/ui";
 
-function Cartao({ href, titulo, texto, etiqueta }: { href: string; titulo: string; texto: string; etiqueta?: React.ReactNode }) {
+function Cartao({ href, titulo, texto }: { href: string; titulo: string; texto: string }) {
   return (
     <Link href={href} className="group block rounded-lg border border-slate-200 border-l-4 border-l-[#0B2545] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-l-amber-500 hover:shadow-md">
-      <div className="mb-1 flex items-center gap-2">
-        <h2 className="font-semibold text-slate-900">{titulo}</h2>
-        {etiqueta}
-      </div>
+      <h2 className="mb-1 font-semibold text-slate-900">{titulo}</h2>
       <p className="text-sm text-slate-600">{texto}</p>
     </Link>
   );
@@ -49,7 +46,7 @@ export default async function Inicio() {
         <Cartao href="/informacoes/bases" titulo="Bases" texto="Bases de carregamento." />
         {admin && (
           <>
-            <Cartao href="/fretes" titulo="Fretes a pagar" texto="Relatório mensal por posto e caminhão." etiqueta={<Etiqueta tipo="pendente">aguardando regras</Etiqueta>} />
+            <Cartao href="/fretes" titulo="Fretes a receber" texto="Frete de cada caminhão por dia e posto, valor por litro e viagens." />
             <Cartao href="/admin/usuarios" titulo="Usuários e permissões" texto="Criar acessos, definir perfis e autorizações." />
             <Cartao href="/informacoes/produtos" titulo="Produtos" texto="Produtos usados na programação das viagens." />
           </>
