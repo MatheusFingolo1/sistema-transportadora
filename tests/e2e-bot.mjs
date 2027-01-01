@@ -24,6 +24,7 @@ const { data: u, error: eu } = await admin.auth.admin.createUser({ email: `admin
 if (eu) throw eu;
 await admin.from("perfis").update({ papel: "admin" }).eq("id", u.user.id);
 const { data: daniel } = await admin.from("motoristas").select("id, nome").eq("nome", "Daniel").single();
+await admin.from("bot_conversas").delete().eq("telefone", `simulador-${daniel.id}`);
 const tel = `55219${String(Date.now()).slice(-8)}`;
 const { error: et } = await admin.from("motoristas").update({ telefone: tel, motivo_alteracao: "teste bot" }).eq("id", daniel.id);
 confere(!et, `celular gravado no motorista (${et?.message ?? "ok"})`);

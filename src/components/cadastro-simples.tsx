@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatarCelular } from "@/lib/bot/telefone";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { obterUsuario } from "@/lib/auth";
@@ -107,7 +108,7 @@ export async function FichaCadastro({
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {def.campos.map((c) => (
             <Dado key={c.nome} rotulo={c.rotulo}>
-              <span className={r[c.nome] ? "" : "italic text-slate-400"}>{texto(r[c.nome] as string | null)}</span>
+              <span className={r[c.nome] ? "" : "italic text-slate-400"}>{c.nome === "telefone" && r[c.nome] ? formatarCelular(r[c.nome] as string) : texto(r[c.nome] as string | null)}</span>
             </Dado>
           ))}
         </dl>
