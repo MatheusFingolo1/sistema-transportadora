@@ -13,6 +13,7 @@ export default async function LayoutSistema({ children }: LayoutProps<"/">) {
     { href: "/informacoes", texto: "Informações", mostrar: usuario.papel !== null },
     { href: "/viagens", texto: usuario.papel === "motorista" ? "Minhas viagens" : "Viagens", mostrar: usuario.papel !== null },
     { href: "/calculadora", texto: "Calculadora de pedido", mostrar: admin },
+    { href: "/central", texto: "Central WhatsApp", mostrar: admin },
     { href: "/estoque", texto: "Estoque", mostrar: admin || usuario.papel === "posto" },
     { href: "/conciliacao", texto: "Conciliação", mostrar: admin || usuario.papel === "posto" },
     { href: "/fretes", texto: "Fretes a pagar", mostrar: admin },

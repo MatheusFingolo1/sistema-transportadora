@@ -70,6 +70,12 @@ export const CADASTROS: Record<DefCadastro["tabela"], DefCadastro> = {
         inputMode: "numeric",
         maxLength: 5,
       },
+      {
+        nome: "telefone",
+        rotulo: "Celular (WhatsApp)",
+        ajuda: "Com DDD, por exemplo (21) 99999-8888. É por este número que o bot de WhatsApp reconhece o motorista.",
+        inputMode: "numeric",
+      },
       { nome: "observacoes", rotulo: "Observações", tipo: "longo" },
     ],
   },

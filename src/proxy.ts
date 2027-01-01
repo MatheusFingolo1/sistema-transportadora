@@ -5,6 +5,8 @@ const ROTAS_PUBLICAS = ["/login"];
 
 /** Renova a sessão a cada requisição e manda para o login quem não entrou. */
 export async function proxy(request: NextRequest) {
+  // Avisos do WhatsApp chegam sem login: a rota confere a assinatura da Meta
+  if (request.nextUrl.pathname.startsWith("/api/whatsapp")) return NextResponse.next();
   let resposta = NextResponse.next({ request });
 
   const supabase = createServerClient(
