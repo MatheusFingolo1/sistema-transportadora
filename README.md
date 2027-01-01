@@ -3,7 +3,7 @@
 Sistema web para controle da transportadora de combustíveis: cadastros de caminhões, motoristas, postos e bases, com perfis de acesso, anexos e histórico de todas as alterações.
 
 **Etapa atual (1):** base do sistema, login, perfis e cadastros de Informações.
-**Fretes a receber:** relatório por caminhão, dia e posto de destino, com o valor por litro definido pelo administrador (tela `/fretes`). Regras: litros das descargas registradas, arredondados ao múltiplo de 1.000 L mais próximo, vezes o valor por litro vigente no dia; viagens = litros ÷ capacidade do caminhão.
+**Fretes a receber:** tela `/fretes`, por posto ou caminhão, com planilha para baixar. Só entram descargas conciliadas por todos os postos envolvidos. Frete = litros descarregados (arredondados ao múltiplo de 1.000 L mais próximo) × valor geral do dia, ou o valor especial da viagem. Viagens = litros ÷ capacidade do caminhão. O período é escolhido na tela.
 
 ## O que já existe
 
