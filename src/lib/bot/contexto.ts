@@ -12,10 +12,12 @@ export type ItemPendente = {
   placa: string | null;
   base_id: string | null;
   base: string;
+  horario_base: string | null;
   posto_nota_id: string;
   posto_nota: string;
   posto_destino_id: string;
   posto_destino: string;
+  endereco_destino: string | null;
   produto_id: string;
   produto: string;
   volume_l: number | null;
@@ -57,11 +59,11 @@ export async function carregarContexto(opcoes: { telefone?: string; motoristaId?
   if (!ids.length) return { motorista, pendentes: [], programacoes: [], hoje };
 
   const [{ data: bases }, { data: entregas }, { data: itens }, { data: feitas }, { data: postos }, { data: produtos }, { data: basesCad }] = await Promise.all([
-    db.from("viagem_bases").select("id, viagem_id, base_id, ordem").in("viagem_id", ids),
+    db.from("viagem_bases").select("id, viagem_id, base_id, ordem, horario_previsto").in("viagem_id", ids),
     db.from("viagem_entregas").select("id, viagem_id, viagem_base_id, posto_nota_id, descarrega_no_posto_nota, posto_destino_id, ordem").in("viagem_id", ids),
     db.from("viagem_itens").select("id, viagem_id, entrega_id, produto_id, volume_l, numero_pedido, ordem").in("viagem_id", ids),
     db.from("descargas").select("item_id").in("viagem_id", ids),
-    db.from("postos").select("id, nome"),
+    db.from("postos").select("id, nome, endereco"),
     db.from("produtos").select("id, nome"),
     db.from("bases").select("id, nome"),
   ]);
@@ -92,10 +94,12 @@ export async function carregarContexto(opcoes: { telefone?: string; motoristaId?
         placa: caminhao?.placa ?? null,
         base_id: vb?.base_id ?? null,
         base: nome(basesCad, vb?.base_id ?? null),
+        horario_base: vb?.horario_previsto ? String(vb.horario_previsto).slice(0, 5) : null,
         posto_nota_id: e.posto_nota_id,
         posto_nota: nome(postos, e.posto_nota_id),
         posto_destino_id: destino,
         posto_destino: nome(postos, destino),
+        endereco_destino: postos?.find((x) => x.id === destino)?.endereco ?? null,
         produto_id: i.produto_id,
         produto: nome(produtos, i.produto_id),
         volume_l: i.volume_l,
