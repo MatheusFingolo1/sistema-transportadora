@@ -16,7 +16,7 @@ export default async function LayoutSistema({ children }: LayoutProps<"/">) {
     { href: "/central", texto: "Central WhatsApp", mostrar: admin },
     { href: "/estoque", texto: "Estoque", mostrar: admin || usuario.papel === "posto" },
     { href: "/conciliacao", texto: "Conciliação", mostrar: admin || usuario.papel === "posto" },
-    { href: "/fretes", texto: "Fretes a pagar", mostrar: admin },
+    { href: "/fretes", texto: "Fretes a receber", mostrar: admin },
     { href: "/admin/usuarios", texto: "Usuários", mostrar: admin },
     { href: "/admin/historico", texto: "Histórico geral", mostrar: admin },
     { href: "/admin/configuracoes", texto: "Configurações", mostrar: admin },

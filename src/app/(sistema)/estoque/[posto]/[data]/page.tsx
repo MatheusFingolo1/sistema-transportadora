@@ -53,6 +53,7 @@ export default async function FechamentoDia({ params, searchParams }: PageProps<
     .gte("data_hora_descarga", `${data}T00:00:00-03:00`)
     .lt("data_hora_descarga", `${seguinte}T00:00:00-03:00`)
     .order("data_hora_descarga");
+  const { data: caminhoes } = usuario.papel === "admin" ? await supabase.from("caminhoes").select("id, placa").eq("ativo", true).order("placa") : { data: [] };
   const faltando = f.linhas.filter((l) => l.estimada !== null && l.estimada < 0);
   const produtosPosto = [...new Set(tanques.filter((t) => t.ativo).map((t) => t.produto_id))];
   const { data: vendasIds } = await supabase.from("estoque_vendas").select("id").eq("posto_id", postoId).eq("data", data);
@@ -165,7 +166,7 @@ export default async function FechamentoDia({ params, searchParams }: PageProps<
           <div className="mt-4 rounded-md border border-slate-200 p-4" data-lancar-descarga>
             <h3 className="mb-3 font-semibold text-slate-800">Lançar descarga</h3>
             <Formulario acao={salvarDescargaManual.bind(null, postoId, data)} textoBotao="Lançar descarga">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label className="block">
                   <span className="text-sm font-medium text-slate-700">Produto *</span>
                   <select name="produto_id" aria-label="Produto da descarga" defaultValue={faltando[0]?.produto_id ?? ""} className={estiloInput}>
@@ -184,6 +185,17 @@ export default async function FechamentoDia({ params, searchParams }: PageProps<
                 <label className="block">
                   <span className="text-sm font-medium text-slate-700">Horário *</span>
                   <input name="hora" type="time" aria-label="Horário da descarga" defaultValue="12:00" className={estiloInput} />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-medium text-slate-700">Caminhão (para os fretes a receber)</span>
+                  <select name="caminhao_id" aria-label="Caminhão da descarga" defaultValue="" className={estiloInput}>
+                    <option value="">Não informado</option>
+                    {(caminhoes ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.placa}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <label className="block">
                   <span className="text-sm font-medium text-slate-700">Nota fiscal</span>

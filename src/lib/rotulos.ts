@@ -23,10 +23,13 @@ export const NOME_TABELA: Record<string, string> = {
   estoque_medicao_produtos: "Previsão da calculadora",
   descargas_manuais: "Descarga lançada pelo administrador",
   estoque_vendas: "Venda informada",
+  frete_tarifas: "Valor do frete por litro",
 };
 
 export const NOME_CAMPO: Record<string, string> = {
   nome: "Nome",
+  valor_litro: "Valor por litro (R$)",
+  vigente_desde: "Vale a partir de",
   razao_social: "Razão social",
   cnpj: "CNPJ",
   endereco: "Endereço",

@@ -185,6 +185,7 @@ export async function salvarDescargaManual(postoId: string, data: string, _: Est
   const produto = campo(form, "produto_id");
   const volume = campoInteiro(form, "volume_l");
   const hora = campo(form, "hora") ?? "12:00";
+  const caminhao = campo(form, "caminhao_id");
   if (!produto) return { erro: "Escolha o produto." };
   if (!volume || Number.isNaN(volume) || volume <= 0) return { erro: "Informe o volume descarregado em litros." };
   if (!/^\d{2}:\d{2}$/.test(hora)) return { erro: "Informe o horário da descarga (ex.: 14:30)." };
@@ -198,11 +199,13 @@ export async function salvarDescargaManual(postoId: string, data: string, _: Est
     data_hora_descarga: quando,
     nota_fiscal: campo(form, "nota_fiscal"),
     observacoes: campo(form, "observacoes"),
+    ...(caminhao ? { caminhao_id: caminhao } : {}),
     motivo_alteracao: "Descarga lançada pelo administrador",
   });
   if (error) return { erro: error.message };
   revalidatePath(`/estoque/${postoId}/${data}`);
   revalidatePath(`/estoque/${postoId}`);
+  revalidatePath("/fretes");
   return { ok: "Descarga lançada. Ela já entra no cálculo do estoque e na planilha." };
 }
 
