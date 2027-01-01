@@ -39,6 +39,14 @@ async function criarUsuario(email, perfil) {
   return { id: data.user.id, email, senha: s };
 }
 
+async function informarEstoque(pg, inicial, descarga, final) {
+  await pg.locator('input[name="estoque_inicial_l"]').fill(String(inicial));
+  await pg.locator('input[name="estoque_descarga_l"]').fill(String(descarga));
+  await pg.locator('input[name="estoque_final_l"]').fill(String(final));
+  await pg.getByRole("button", { name: "Salvar estoque" }).click();
+  await pg.getByText("Estoque registrado.").waitFor({ state: "attached" });
+}
+
 // ---------------------------------------------------------------- preparação
 console.log("Preparando dados de teste no banco LOCAL...");
 const { data: admins } = await admin.from("perfis").select("id").eq("papel", "admin");
@@ -229,6 +237,7 @@ try {
   await pA.getByRole("button", { name: "Registrar manifestação" }).click();
   await pA.getByText("Registrada em").waitFor();
   confere(true, "Manifestação registrada pelo escritório da nota");
+  await informarEstoque(pA, 9000, 5000, 8000);
   await pA.locator('select[name="estado"]').selectOption("avancado_baixa");
   await pA.locator('textarea[name="comentario"]').first().fill("Baixa registrada.");
   await pA.getByRole("button", { name: "Atualizar estado" }).click();
@@ -244,6 +253,28 @@ try {
 
   await pc.reload();
   await pc.waitForLoadState("networkidle");
+  await pc.locator('select[name="estado"]').selectOption("concluida");
+  await pc.locator('textarea[name="comentario"]').first().fill("Recebemos 7.000 L.");
+  await pc.getByRole("button", { name: "Atualizar estado" }).click();
+  await pc.getByText("Informe o estoque inicial, a descarga e o estoque final do produto antes de concluir a conciliação.").waitFor();
+  confere(/Pendente de recebimento/.test(await pc.locator("h1").innerText()), "Sem estoque inicial, descarga e estoque final, não conclui");
+  await pc.goto(`${URL_SITE}/conciliacao`);
+  confere(/Informar estoque inicial, descarga e estoque final/.test(await pc.locator("tbody").innerText()), "A lista avisa que falta informar o estoque");
+  await pc.goBack();
+  await pc.waitForLoadState("networkidle");
+  await informarEstoque(pc, 10000, 6900, 20000);
+  let est = await pc.locator("[data-estoque-conciliacao]").innerText();
+  confere(/diferente da informada pelo motorista \(7\.000 L\)/.test(est) && /não fecha/.test(est), "Descarga diferente da do motorista e conta que não fecha são destacadas");
+  await pc.reload();
+  await pc.waitForLoadState("networkidle");
+  await pc.getByText("Corrigir estoque").click();
+  await pc.locator('input[name="motivo_alteracao"]').fill("Erro de digitação");
+  await informarEstoque(pc, 10000, 7000, 12000);
+  await pc.reload();
+  await pc.waitForLoadState("networkidle");
+  est = await pc.locator("[data-estoque-conciliacao]").innerText();
+  confere(/Venda calculada do dia\s*5\.000 L/i.test(est) && !/diferente/.test(est), "Correção com motivo recalcula a venda do dia (5.000 L)");
+  confere(/Antes: inicial 10\.000 L, descarga 6\.900 L, final 20\.000 L/.test(await pc.locator("body").textContent()), "Linha do tempo guarda os valores anteriores");
   await pc.locator('select[name="estado"]').selectOption("concluida");
   await pc.locator('textarea[name="comentario"]').first().fill("Recebemos 7.000 L.");
   await pc.getByRole("button", { name: "Atualizar estado" }).click();
