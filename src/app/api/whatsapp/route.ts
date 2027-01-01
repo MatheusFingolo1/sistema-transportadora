@@ -1,8 +1,8 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { processarMensagem, type Entrada } from "@/lib/bot/motor";
-import { assinaturaValida, enviarWhatsApp } from "@/lib/bot/whatsapp";
+import { assinaturaValida, enviarWhatsApp, mostrarDigitando } from "@/lib/bot/whatsapp";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /** Verificação do endereço pela Meta (feita uma vez, ao configurar o webhook). */
 export async function GET(req: NextRequest) {
@@ -44,7 +44,23 @@ export async function POST(req: NextRequest) {
       else if (m.type === "button" && m.button) entrada = { tipo: "botao", id: m.button.payload, titulo: m.button.text };
       else entrada = { tipo: "outro", descricao: m.type === "audio" ? "áudio" : m.type === "image" ? "foto" : m.type };
       try {
-        const saidas = await processarMensagem({ canal: "whatsapp", telefone: m.from, entrada, waMessageId: m.id });
+        // "digitando..." só quando o bot vai responder (some em ~25 s, então é renovado)
+        let renovar: ReturnType<typeof setInterval> | undefined;
+        let saidas;
+        try {
+          saidas = await processarMensagem({
+            canal: "whatsapp",
+            telefone: m.from,
+            entrada,
+            waMessageId: m.id,
+            aoDigitar: () => {
+              void mostrarDigitando(m.id);
+              renovar = setInterval(() => void mostrarDigitando(m.id), 20000);
+            },
+          });
+        } finally {
+          clearInterval(renovar);
+        }
         if (saidas.length) await enviarWhatsApp(m.from, saidas);
       } catch (e) {
         console.error("Erro no bot de WhatsApp:", e);

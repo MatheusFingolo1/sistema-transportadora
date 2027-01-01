@@ -20,6 +20,13 @@ type Pendente = {
 };
 
 const fmt = new Intl.NumberFormat("pt-BR");
+
+/** Tempo de "digitação" em ms. BOT_ATRASO_MIN / BOT_ATRASO_MAX em segundos (padrão 15 a 30; 0 desliga, usado nos testes). */
+function tempoDigitando() {
+  const min = Number(process.env.BOT_ATRASO_MIN ?? 15);
+  const max = Math.max(min, Number(process.env.BOT_ATRASO_MAX ?? 30));
+  return Math.round((min + Math.random() * (max - min)) * 1000);
+}
 const primeiroNome = (n: string) => n.trim().split(/\s+/)[0];
 
 function agoraBrasilia() {
@@ -144,7 +151,7 @@ const BOTOES_CONFIRMAR: Botao[] = [
  * Processa uma mensagem do motorista e devolve o que o bot responde.
  * As respostas já ficam gravadas na conversa; quem envia é o canal.
  */
-export async function processarMensagem(args: { canal: Canal; telefone: string; entrada: Entrada; waMessageId?: string; motoristaId?: string }): Promise<Saida[]> {
+export async function processarMensagem(args: { canal: Canal; telefone: string; entrada: Entrada; waMessageId?: string; motoristaId?: string; aoDigitar?: () => void }): Promise<Saida[]> {
   const db = criarClienteAdmin();
   const ctx = await carregarContexto(args.motoristaId ? { motoristaId: args.motoristaId } : { telefone: args.telefone });
   const conversa = await obterConversa(args.telefone, args.canal, ctx.motorista?.id ?? null);
@@ -154,7 +161,23 @@ export async function processarMensagem(args: { canal: Canal; telefone: string; 
   if (!nova) return [];
 
   const saidas: Saida[] = [];
+  // Espera de 15 a 30 s (a contar da mensagem do motorista) antes da primeira resposta, como uma pessoa digitando
+  const inicio = Date.now();
+  let esperou = false;
+  let digitando = false;
+  const comecarDigitar = () => {
+    if (!digitando) {
+      digitando = true;
+      args.aoDigitar?.();
+    }
+  };
   const responder = async (s: Saida, autor: "bot" | "sistema" = "bot") => {
+    if (!esperou) {
+      esperou = true;
+      comecarDigitar();
+      const resta = tempoDigitando() - (Date.now() - inicio);
+      if (resta > 0) await new Promise((r) => setTimeout(r, resta));
+    }
     saidas.push(s);
     await gravar(conversa.id, { direcao: "saida", autor, texto: s.texto, botoes: s.botoes });
   };
@@ -170,6 +193,7 @@ export async function processarMensagem(args: { canal: Canal; telefone: string; 
 
   // Conversa com a central: o bot fica em silêncio (a central responde pelo site)
   if (conversa.estado === "central") return saidas;
+  comecarDigitar();
 
   const nome = primeiroNome(ctx.motorista.nome);
   const pendente = conversa.pendente as Pendente | null;
