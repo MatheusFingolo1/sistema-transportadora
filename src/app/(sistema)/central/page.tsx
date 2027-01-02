@@ -63,11 +63,13 @@ export default async function Central({ searchParams }: PageProps<"/central">) {
             {situacao.recebendo === true && <span className="ml-2 text-green-700">recebendo mensagens</span>}
             {situacao.recebendo === false && <span className="ml-2 text-amber-700">ainda não está recebendo mensagens</span>}
           </div>
+          {situacao.apps && <div className="mt-1 text-xs text-slate-500">Apps inscritos na conta: {situacao.apps.join(", ") || "nenhum"}</div>}
+          {params.whatsapp === "ok" && <div className="mt-1 text-green-700">Pedido enviado à Meta.</div>}
           {situacao.erro && <div className="mt-1 text-red-700">{situacao.erro}</div>}
           {erroWhatsApp && <div className="mt-1 text-red-700">A Meta recusou: {erroWhatsApp}</div>}
-          {situacao.recebendo === false && (
+          {situacao.numero && (
             <form action={ligarRecebimento} className="mt-2">
-              <button className="rounded-md bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700">Ligar recebimento de mensagens</button>
+              <button className="rounded-md bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700">{situacao.recebendo ? "Renovar recebimento de mensagens" : "Ligar recebimento de mensagens"}</button>
             </form>
           )}
         </div>

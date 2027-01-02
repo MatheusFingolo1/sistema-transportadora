@@ -78,7 +78,7 @@ async function graph(caminho: string, metodo: "GET" | "POST" = "GET") {
   return json;
 }
 
-export type SituacaoWhatsApp = { numero?: string; nome?: string; recebendo?: boolean; erro?: string };
+export type SituacaoWhatsApp = { numero?: string; nome?: string; recebendo?: boolean; apps?: string[]; erro?: string };
 
 /** Confere na Meta se o número responde e se o app está inscrito para receber as mensagens da conta. */
 export async function situacaoWhatsApp(): Promise<SituacaoWhatsApp> {
@@ -95,7 +95,9 @@ export async function situacaoWhatsApp(): Promise<SituacaoWhatsApp> {
   if (!waba) return { ...s, erro: "Falta WHATSAPP_WABA_ID (identificação da conta do WhatsApp) na Vercel." };
   try {
     const r = await graph(`${waba}/subscribed_apps`);
-    s.recebendo = Array.isArray(r.data) && r.data.length > 0;
+    const lista = Array.isArray(r.data) ? (r.data as { whatsapp_business_api_data?: { id?: string; name?: string } }[]) : [];
+    s.apps = lista.map((a) => `${a.whatsapp_business_api_data?.name ?? "app"} (${a.whatsapp_business_api_data?.id ?? "?"})`);
+    s.recebendo = lista.length > 0;
   } catch (e) {
     s.erro = `Não foi possível conferir o recebimento (${e instanceof Error ? e.message : e}).`;
   }
