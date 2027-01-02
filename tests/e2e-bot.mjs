@@ -1,6 +1,6 @@
 // Teste do bot de WhatsApp (simulador, central e webhook) SEM a IA ligada.
 // Roda SOMENTE contra o banco local e o site local, iniciado com
-// WHATSAPP_APP_SECRET=segredo-teste WHATSAPP_VERIFY_TOKEN=verifica-teste BOT_ATRASO_MIN=0 BOT_ATRASO_MAX=0 (sem ANTHROPIC_API_KEY).
+// WHATSAPP_APP_SECRET=segredo-teste WHATSAPP_VERIFY_TOKEN=verifica-teste BOT_ATRASO_ESCALA=0 (sem ANTHROPIC_API_KEY).
 // Uso: node tests/e2e-bot.mjs
 import { createClient } from "@supabase/supabase-js";
 import { createRequire } from "node:module";
