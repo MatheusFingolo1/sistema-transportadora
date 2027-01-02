@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { exigirAdmin } from "@/lib/auth";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { processarMensagem, type Entrada } from "@/lib/bot/motor";
-import { enviarWhatsApp, whatsappConfigurado } from "@/lib/bot/whatsapp";
+import { redirect } from "next/navigation";
+import { enviarWhatsApp, ligarRecebimentoWhatsApp, whatsappConfigurado } from "@/lib/bot/whatsapp";
 import type { EstadoForm } from "@/lib/formato";
 
 /** Simulador: o administrador escreve como se fosse o motorista. */
@@ -79,4 +80,17 @@ export async function mudarEstadoConversa(conversaId: string, estado: "bot" | "c
   revalidatePath("/central");
   revalidatePath("/central/simulador");
   return { ok: estado === "bot" ? "Conversa devolvida ao bot." : "Você assumiu a conversa." };
+}
+
+/** Pede à Meta para entregar as mensagens recebidas no número ao site. */
+export async function ligarRecebimento(): Promise<void> {
+  await exigirAdmin();
+  let erro = "";
+  try {
+    await ligarRecebimentoWhatsApp();
+  } catch (e) {
+    erro = e instanceof Error ? e.message : String(e);
+  }
+  revalidatePath("/central");
+  redirect(erro ? `/central?erro_whatsapp=${encodeURIComponent(erro.slice(0, 200))}` : "/central?whatsapp=ok");
 }

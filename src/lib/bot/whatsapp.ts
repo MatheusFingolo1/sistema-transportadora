@@ -59,3 +59,52 @@ export async function mostrarDigitando(waMessageId: string) {
     console.error("Não foi possível mostrar 'digitando':", e);
   }
 }
+
+async function graph(caminho: string, metodo: "GET" | "POST" = "GET") {
+  const resp = await fetch(`https://graph.facebook.com/${VERSAO}/${caminho}`, {
+    method: metodo,
+    headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}` },
+    cache: "no-store",
+  });
+  const texto = await resp.text();
+  let json: Record<string, unknown> = {};
+  try {
+    json = JSON.parse(texto);
+  } catch {}
+  if (!resp.ok) {
+    const erro = (json.error as { message?: string } | undefined)?.message ?? texto.slice(0, 200);
+    throw new Error(`${resp.status}: ${erro}`);
+  }
+  return json;
+}
+
+export type SituacaoWhatsApp = { numero?: string; nome?: string; recebendo?: boolean; erro?: string };
+
+/** Confere na Meta se o número responde e se o app está inscrito para receber as mensagens da conta. */
+export async function situacaoWhatsApp(): Promise<SituacaoWhatsApp> {
+  if (!whatsappConfigurado()) return { erro: "Chaves do WhatsApp não configuradas." };
+  const s: SituacaoWhatsApp = {};
+  try {
+    const n = await graph(`${process.env.WHATSAPP_PHONE_NUMBER_ID}?fields=display_phone_number,verified_name`);
+    s.numero = String(n.display_phone_number ?? "");
+    s.nome = String(n.verified_name ?? "");
+  } catch (e) {
+    return { erro: `A Meta recusou o token ou o número (${e instanceof Error ? e.message : e}). O token de teste vence em 24 horas.` };
+  }
+  const waba = process.env.WHATSAPP_WABA_ID;
+  if (!waba) return { ...s, erro: "Falta WHATSAPP_WABA_ID (identificação da conta do WhatsApp) na Vercel." };
+  try {
+    const r = await graph(`${waba}/subscribed_apps`);
+    s.recebendo = Array.isArray(r.data) && r.data.length > 0;
+  } catch (e) {
+    s.erro = `Não foi possível conferir o recebimento (${e instanceof Error ? e.message : e}).`;
+  }
+  return s;
+}
+
+/** Inscreve o app na conta do WhatsApp para a Meta mandar as mensagens dos motoristas ao site. */
+export async function ligarRecebimentoWhatsApp() {
+  const waba = process.env.WHATSAPP_WABA_ID;
+  if (!whatsappConfigurado() || !waba) throw new Error("Chaves do WhatsApp incompletas.");
+  await graph(`${waba}/subscribed_apps`, "POST");
+}
