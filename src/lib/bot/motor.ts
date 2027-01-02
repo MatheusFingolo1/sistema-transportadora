@@ -22,12 +22,12 @@ type Pendente = {
 const fmt = new Intl.NumberFormat("pt-BR");
 
 /**
- * Tempo de "digitação" em ms, conforme a resposta: 5 s para respostas curtas (até 5 palavras),
+ * Tempo de "digitação" em ms, conforme a resposta: 5 s para respostas curtas (até 10 palavras),
  * 10 s para as maiores e 15 s para a programação. BOT_ATRASO_ESCALA multiplica os tempos (0 desliga; usado nos testes).
  */
 function tempoDigitando(texto: string, programacao: boolean) {
   const escala = Number(process.env.BOT_ATRASO_ESCALA ?? 1);
-  const segundos = programacao ? 15 : texto.trim().split(/\s+/).filter(Boolean).length > 5 ? 10 : 5;
+  const segundos = programacao ? 15 : texto.trim().split(/\s+/).filter(Boolean).length > 10 ? 10 : 5;
   return Math.round(segundos * escala * 1000);
 }
 const primeiroNome = (n: string) => n.trim().split(/\s+/)[0];

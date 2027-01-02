@@ -30,7 +30,7 @@ export default async function Simulador({ searchParams }: PageProps<"/central/si
       </p>
       <Titulo>Simulador do bot</Titulo>
       <p className="mb-4 text-sm text-slate-600">
-        Escreva como se fosse o motorista. O bot responde igual responderia no WhatsApp, usando as viagens de verdade desse motorista. Como uma pessoa digitando, ele leva uns 5 segundos nas respostas curtas, 10 nas maiores e 15 para mandar a programação.{" "}
+        Escreva como se fosse o motorista. O bot responde igual responderia no WhatsApp, usando as viagens de verdade desse motorista. Como uma pessoa digitando, ele leva uns 5 segundos nas respostas curtas (até 10 palavras), 10 nas maiores e 15 para mandar a programação.{" "}
         <strong>Atenção:</strong> ao tocar em “✅ Sim, está certo”, a descarga é registrada de verdade no sistema.
       </p>
       {!iaLigada && (
