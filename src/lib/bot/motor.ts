@@ -21,11 +21,14 @@ type Pendente = {
 
 const fmt = new Intl.NumberFormat("pt-BR");
 
-/** Tempo de "digitação" em ms. BOT_ATRASO_MIN / BOT_ATRASO_MAX em segundos (padrão 15 a 30; 0 desliga, usado nos testes). */
-function tempoDigitando() {
-  const min = Number(process.env.BOT_ATRASO_MIN ?? 15);
-  const max = Math.max(min, Number(process.env.BOT_ATRASO_MAX ?? 30));
-  return Math.round((min + Math.random() * (max - min)) * 1000);
+/**
+ * Tempo de "digitação" em ms, conforme a resposta: 5 s para respostas curtas (até 5 palavras),
+ * 10 s para as maiores e 15 s para a programação. BOT_ATRASO_ESCALA multiplica os tempos (0 desliga; usado nos testes).
+ */
+function tempoDigitando(texto: string, programacao: boolean) {
+  const escala = Number(process.env.BOT_ATRASO_ESCALA ?? 1);
+  const segundos = programacao ? 15 : texto.trim().split(/\s+/).filter(Boolean).length > 5 ? 10 : 5;
+  return Math.round(segundos * escala * 1000);
 }
 const primeiroNome = (n: string) => n.trim().split(/\s+/)[0];
 
@@ -161,8 +164,9 @@ export async function processarMensagem(args: { canal: Canal; telefone: string; 
   if (!nova) return [];
 
   const saidas: Saida[] = [];
-  // Espera de 15 a 30 s (a contar da mensagem do motorista) antes da primeira resposta, como uma pessoa digitando
+  // Espera antes da primeira resposta (a contar da mensagem do motorista), como uma pessoa digitando
   const inicio = Date.now();
+  let ehProgramacao = false;
   let esperou = false;
   let digitando = false;
   const comecarDigitar = () => {
@@ -175,7 +179,7 @@ export async function processarMensagem(args: { canal: Canal; telefone: string; 
     if (!esperou) {
       esperou = true;
       comecarDigitar();
-      const resta = tempoDigitando() - (Date.now() - inicio);
+      const resta = tempoDigitando(s.texto, ehProgramacao) - (Date.now() - inicio);
       if (resta > 0) await new Promise((r) => setTimeout(r, resta));
     }
     saidas.push(s);
@@ -254,6 +258,7 @@ export async function processarMensagem(args: { canal: Canal; telefone: string; 
     return saidas;
   }
   if (acao?.tipo === "enviar_programacao") {
+    ehProgramacao = true;
     if (ia.texto) await responder({ texto: ia.texto });
     await responder({ texto: textoProgramacao(ctx) });
     return saidas;
