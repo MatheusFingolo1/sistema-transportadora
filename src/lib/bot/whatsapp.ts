@@ -5,13 +5,20 @@ import type { Saida } from "@/lib/bot/motor";
 const VERSAO = process.env.WHATSAPP_GRAPH_VERSAO || "v27.0";
 
 export function whatsappConfigurado() {
-  return !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_APP_SECRET && process.env.WHATSAPP_VERIFY_TOKEN);
+  return !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_VERIFY_TOKEN);
 }
 
-/** Confere a assinatura que a Meta coloca em cada aviso (X-Hub-Signature-256). */
+/**
+ * Confere a assinatura que a Meta coloca em cada aviso (X-Hub-Signature-256).
+ * Sem WHATSAPP_APP_SECRET a conferência fica desligada (modo de teste, menos seguro).
+ */
 export function assinaturaValida(corpo: string, assinatura: string | null) {
   const segredo = process.env.WHATSAPP_APP_SECRET;
-  if (!segredo || !assinatura?.startsWith("sha256=")) return false;
+  if (!segredo) {
+    console.warn("WHATSAPP_APP_SECRET não configurado: assinatura do WhatsApp não conferida.");
+    return true;
+  }
+  if (!assinatura?.startsWith("sha256=")) return false;
   const esperado = Buffer.from(createHmac("sha256", segredo).update(corpo, "utf8").digest("hex"));
   const recebido = Buffer.from(assinatura.slice(7));
   return esperado.length === recebido.length && timingSafeEqual(esperado, recebido);

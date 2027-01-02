@@ -65,6 +65,7 @@ As permissões são aplicadas no próprio banco de dados (Row Level Security), n
 | `SENHAS_CHAVE` | Uma frase longa e aleatória, com pelo menos 32 caracteres. Guarde uma cópia em local seguro: sem ela, as senhas do cofre não podem ser lidas |
 | `ANTHROPIC_API_KEY` | Chave da Anthropic (platform.claude.com → API keys), usada pela IA do bot de WhatsApp |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | Dados do app de WhatsApp na Meta. Só são necessários quando o número estiver ligado ao bot |
+| | Se `WHATSAPP_APP_SECRET` ficar vazio, o site aceita os avisos sem conferir a assinatura (só para teste; menos seguro) |
 
 4. Clique em **Deploy**. Ao terminar, abra o endereço e entre com o usuário criado no passo 1.4.
 
