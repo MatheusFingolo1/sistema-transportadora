@@ -3,11 +3,15 @@ import { exigirAdmin } from "@/lib/auth";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { horaBrasilia } from "@/lib/bot/listar";
 import { formatarCelular } from "@/lib/bot/telefone";
-import { whatsappConfigurado } from "@/lib/bot/whatsapp";
+import { situacaoWhatsApp, whatsappConfigurado } from "@/lib/bot/whatsapp";
+import { ligarRecebimento } from "@/lib/acoes/bot";
 import { BotaoLink, Celula, Etiqueta, Secao, Tabela, Titulo, Vazio } from "@/components/ui";
 
-export default async function Central() {
+export default async function Central({ searchParams }: PageProps<"/central">) {
   await exigirAdmin();
+  const params = await searchParams;
+  const erroWhatsApp = typeof params.erro_whatsapp === "string" ? params.erro_whatsapp : "";
+  const situacao = whatsappConfigurado() ? await situacaoWhatsApp() : null;
   const { data } = await criarClienteAdmin()
     .from("bot_conversas")
     .select("id, telefone, canal, estado, aguardando_central_desde, ultima_msg_em, motoristas(nome)")
@@ -50,6 +54,23 @@ export default async function Central() {
         <p className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
           O número de WhatsApp ainda não está ligado ao sistema. Por enquanto, use o simulador.
         </p>
+      )}
+      {situacao && (
+        <div className="mb-4 rounded-md bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-200">
+          <div>
+            <span className="font-medium">WhatsApp:</span> {situacao.numero || "número não informado"}
+            {situacao.nome ? ` (${situacao.nome})` : ""}
+            {situacao.recebendo === true && <span className="ml-2 text-green-700">recebendo mensagens</span>}
+            {situacao.recebendo === false && <span className="ml-2 text-amber-700">ainda não está recebendo mensagens</span>}
+          </div>
+          {situacao.erro && <div className="mt-1 text-red-700">{situacao.erro}</div>}
+          {erroWhatsApp && <div className="mt-1 text-red-700">A Meta recusou: {erroWhatsApp}</div>}
+          {situacao.recebendo === false && (
+            <form action={ligarRecebimento} className="mt-2">
+              <button className="rounded-md bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700">Ligar recebimento de mensagens</button>
+            </form>
+          )}
+        </div>
       )}
       <Secao titulo={`Aguardando a central (${aguardando.length})`}>
         {aguardando.length ? <Tabela cabecalho={["Motorista", "Situação", "Última mensagem"]}>{aguardando.map(linha)}</Tabela> : <Vazio>Ninguém esperando.</Vazio>}
